@@ -1,15 +1,16 @@
 # Simulasi CPNS — Platform Latihan & Tryout CAT
 
-Aplikasi web latihan soal dan simulasi Computer Assisted Test (CAT) untuk persiapan seleksi CPNS / ASN 2026. Dibangun untuk kebutuhan belajar mandiri dan tryout bersama secara gratis.
+Aplikasi web latihan soal dan simulasi Computer Assisted Test (CAT) untuk persiapan seleksi CPNS / ASN 2026. Dibangun untuk kebutuhan belajar mandiri dan tryout bersama secara gratis dengan sistem penilaian standar SKD CAT BKN.
 
 - **Production URL:** [https://cpns.hiaziz.com](https://cpns.hiaziz.com)
 
 ## Fitur Utama
 
-- **Mode Simulasi & Latihan:** Mendukung mode *Simulasi* (timer hitung mundur, navigasi nomor, tanda ragu-ragu, pembahasan di akhir) serta mode *Latihan* (pembahasan langsung per nomor soal).
+- **Penilaian Standar SKD CAT BKN:** Mendukung pemisahan subtes **TWK** (30 soal, +5/0, PG 65), **TIU** (35 soal, +5/0, PG 80), dan **TKP** (45 soal, bobot bertingkat 1–5 poin per opsi, PG 166) dengan total skor maksimal 550 dan durasi 100 menit.
+- **Mode Simulasi & Latihan:** Mendukung mode *Simulasi* (timer hitung mundur, navigasi nomor, tanda ragu-ragu, pembahasan di akhir) serta mode *Latihan* (pembahasan dan rincian poin langsung per nomor soal).
 - **Live Quiz (Real-Time):** Sesi kuis serentak menggunakan kode room dengan papan peringkat skor langsung.
-- **Dashboard Admin & Manajemen Soal:** Kelola paket soal, tambah soal satuan (teks & gambar), atau import massal melalui template Excel (`.xlsx`) dan CSV (`.csv`).
-- **Riwayat & Evaluasi Nilai:** Pencatatan otomatis riwayat pengerjaan dan skor peserta pada halaman profil.
+- **Dashboard Admin & Manajemen Soal:** Kelola paket soal, tambah soal satuan (teks & gambar), atau import massal melalui template Excel (`.xlsx`) dan CSV (`.csv`) yang mendukung kolom `subtes` dan bobot `skor_a`–`skor_e`.
+- **Riwayat & Evaluasi Nilai:** Pencatatan otomatis riwayat pengerjaan, rincian skor per subtes, dan status kelulusan ambang batas pada halaman profil.
 
 ## Tech Stack
 
@@ -17,7 +18,7 @@ Aplikasi web latihan soal dan simulasi Computer Assisted Test (CAT) untuk persia
 - **Backend & Database:** Supabase (PostgreSQL, Auth, Storage, Row Level Security)
 - **Hosting & CI/CD:** Vercel + GitHub Actions (auto-deploy & database keep-alive)
 
-## Menjalankan Secara Lokal
+## Setup & Deployment
 
 1. Salin file environment dan isi kredensial Supabase Anda:
    ```bash
@@ -38,8 +39,11 @@ Aplikasi web latihan soal dan simulasi Computer Assisted Test (CAT) untuk persia
 3. Jalankan migrasi SQL di **Supabase SQL Editor** secara berurutan:
    - `supabase/migrations/001_initial_schema.sql`
    - `supabase/migrations/002_grant_api_access.sql`
+   - `supabase/migrations/003_skd_bkn_scoring.sql`
 
-4. Ubah akun pertama menjadi admin melalui SQL Editor:
-   ```sql
-   UPDATE public.profiles SET role = 'admin' WHERE email = 'emailanda@domain.com';
-   ```
+4. Konfigurasi autentikasi & admin di Supabase:
+   - Buka **Authentication → Sign In / Providers** lalu nonaktifkan **Confirm email** agar peserta baru dapat langsung masuk setelah registrasi.
+   - Ubah akun pertama menjadi admin melalui **SQL Editor**:
+     ```sql
+     UPDATE public.profiles SET role = 'admin' WHERE email = 'emailanda@domain.com';
+     ```
