@@ -2,7 +2,12 @@
 
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
-import type { OptionKey } from "@/types/database";
+import type {
+  ExamScoreDetail,
+  OptionKey,
+  SubtestScoreBreakdown,
+  SubtestType,
+} from "@/types/database";
 
 export async function saveExamDraftAction(input: {
   attemptId: string;
@@ -26,7 +31,13 @@ export async function checkPracticeAnswerAction(input: {
   attemptId: string;
   questionId: string;
 }): Promise<
-  | { ok: true; correct_option: OptionKey; explanation: string }
+  | {
+      ok: true;
+      subtest: SubtestType;
+      correct_option: OptionKey;
+      option_scores?: Partial<Record<OptionKey, number>> | null;
+      explanation: string;
+    }
   | { ok: false; error: string }
 > {
   const supabase = await createClient();
@@ -72,7 +83,7 @@ export async function checkPracticeAnswerAction(input: {
   const admin = createAdminClient();
   const { data: question } = await admin
     .from("questions")
-    .select("id, package_id")
+    .select("id, package_id, subtest")
     .eq("id", input.questionId)
     .single();
 
@@ -82,7 +93,7 @@ export async function checkPracticeAnswerAction(input: {
 
   const { data: answer } = await admin
     .from("question_answers")
-    .select("correct_option, explanation")
+    .select("correct_option, option_scores, explanation")
     .eq("question_id", input.questionId)
     .single();
 
@@ -92,7 +103,11 @@ export async function checkPracticeAnswerAction(input: {
 
   return {
     ok: true,
+    subtest: (question.subtest || "TWK") as SubtestType,
     correct_option: answer.correct_option as OptionKey,
+    option_scores:
+      (answer.option_scores as Partial<Record<OptionKey, number>> | null) ??
+      null,
     explanation: answer.explanation || "",
   };
 }
@@ -142,32 +157,143 @@ export async function submitExamAttemptAction(input: {
   const admin = createAdminClient();
   const { data: questions } = await admin
     .from("questions")
-    .select("id, question_answers(correct_option)")
+    .select("id, subtest, question_answers(correct_option, option_scores)")
     .eq("package_id", attempt.package_id);
 
-  const totalQuestions = questions?.length ?? 0;
+  const list = questions ?? [];
+  const totalQuestions = list.length;
+
+  const isSkdPackage = list.some((q) =>
+    ["TWK", "TIU", "TKP"].includes(String(q.subtest || "").toUpperCase())
+  );
+
   let correctCount = 0;
+  let finalScore = 0;
+  let scoreDetail: ExamScoreDetail = { mode: "standard" };
 
-  for (const q of questions ?? []) {
-    const ansObj = Array.isArray(q.question_answers)
-      ? q.question_answers[0]
-      : q.question_answers;
-    const correctOption = ansObj?.correct_option;
-    const userChoice = input.answers[q.id];
-    if (correctOption && userChoice === correctOption) {
-      correctCount += 1;
+  if (isSkdPackage) {
+    const twk: SubtestScoreBreakdown = {
+      score: 0,
+      max: 0,
+      passing_grade: 65,
+      passed: true,
+      correct: 0,
+      total: 0,
+    };
+    const tiu: SubtestScoreBreakdown = {
+      score: 0,
+      max: 0,
+      passing_grade: 80,
+      passed: true,
+      correct: 0,
+      total: 0,
+    };
+    const tkp: SubtestScoreBreakdown = {
+      score: 0,
+      max: 0,
+      passing_grade: 166,
+      passed: true,
+      correct: 0,
+      total: 0,
+    };
+
+    for (const q of list) {
+      const sub = String(q.subtest || "TWK").toUpperCase();
+      const ansObj = Array.isArray(q.question_answers)
+        ? q.question_answers[0]
+        : q.question_answers;
+      const correctOption = ansObj?.correct_option as OptionKey | undefined;
+      const optionScores = ansObj?.option_scores as
+        | Partial<Record<OptionKey, number>>
+        | null
+        | undefined;
+      const userChoice = input.answers[q.id];
+
+      if (sub === "TWK") {
+        twk.total += 1;
+        twk.max += 5;
+        if (correctOption && userChoice === correctOption) {
+          twk.score += 5;
+          twk.correct += 1;
+          correctCount += 1;
+        }
+      } else if (sub === "TIU") {
+        tiu.total += 1;
+        tiu.max += 5;
+        if (correctOption && userChoice === correctOption) {
+          tiu.score += 5;
+          tiu.correct += 1;
+          correctCount += 1;
+        }
+      } else if (sub === "TKP") {
+        tkp.total += 1;
+        const maxOpt =
+          optionScores && Object.values(optionScores).length > 0
+            ? Math.max(...Object.values(optionScores).map((v) => Number(v) || 0), 5)
+            : 5;
+        tkp.max += maxOpt;
+
+        if (userChoice) {
+          const earned =
+            optionScores && typeof optionScores[userChoice] === "number"
+              ? Number(optionScores[userChoice])
+              : userChoice === correctOption
+              ? 5
+              : 1;
+          tkp.score += earned;
+          if (earned >= maxOpt) {
+            tkp.correct += 1;
+            correctCount += 1;
+          }
+        }
+      } else {
+        if (correctOption && userChoice === correctOption) {
+          correctCount += 1;
+        }
+      }
     }
-  }
 
-  const score =
-    totalQuestions > 0
-      ? Math.round((correctCount / totalQuestions) * 10000) / 100
-      : 0;
+    twk.passed = twk.total > 0 ? twk.score >= twk.passing_grade : true;
+    tiu.passed = tiu.total > 0 ? tiu.score >= tiu.passing_grade : true;
+    tkp.passed = tkp.total > 0 ? tkp.score >= tkp.passing_grade : true;
+
+    const totalScore = twk.score + tiu.score + tkp.score;
+    const maxScore = twk.max + tiu.max + tkp.max;
+    const passedAll = twk.passed && tiu.passed && tkp.passed;
+
+    finalScore = totalScore;
+    scoreDetail = {
+      mode: "skd",
+      twk,
+      tiu,
+      tkp,
+      total_score: totalScore,
+      max_score: maxScore,
+      passed_all: passedAll,
+    };
+  } else {
+    for (const q of list) {
+      const ansObj = Array.isArray(q.question_answers)
+        ? q.question_answers[0]
+        : q.question_answers;
+      const correctOption = ansObj?.correct_option;
+      const userChoice = input.answers[q.id];
+      if (correctOption && userChoice === correctOption) {
+        correctCount += 1;
+      }
+    }
+
+    finalScore =
+      totalQuestions > 0
+        ? Math.round((correctCount / totalQuestions) * 10000) / 100
+        : 0;
+  }
 
   const { error: updateErr } = await admin
     .from("exam_attempts")
     .update({
-      score,
+      score: finalScore,
+      score_detail: scoreDetail,
       correct_count: correctCount,
       total_questions: totalQuestions,
       answers_json: input.answers,

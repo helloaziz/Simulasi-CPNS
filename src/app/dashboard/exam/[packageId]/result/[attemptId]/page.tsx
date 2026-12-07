@@ -41,7 +41,7 @@ export default async function ExamResultPage({
     admin.from("packages").select("*").eq("id", packageId).single(),
     admin
       .from("questions")
-      .select("*, question_answers(question_id, correct_option, explanation)")
+      .select("*, question_answers(question_id, correct_option, option_scores, explanation)")
       .eq("package_id", packageId)
       .order("order_num", { ascending: true }),
   ]);

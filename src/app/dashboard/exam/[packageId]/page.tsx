@@ -69,7 +69,7 @@ export default async function ExamPage({
   const { data: questionsData } = await supabase
     .from("questions")
     .select(
-      "id, package_id, order_num, question_text, image_url, option_a, option_b, option_c, option_d, option_e, created_at"
+      "id, package_id, subtest, order_num, question_text, image_url, option_a, option_b, option_c, option_d, option_e, created_at"
     )
     .eq("package_id", packageId)
     .order("order_num", { ascending: true });

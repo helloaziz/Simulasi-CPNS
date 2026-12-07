@@ -30,7 +30,12 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import type { OptionKey, Package, Question } from "@/types/database";
+import type {
+  OptionKey,
+  Package,
+  Question,
+  SubtestType,
+} from "@/types/database";
 
 interface CatExamClientProps {
   attemptId: string;
@@ -66,7 +71,15 @@ export function CatExamClient({
     React.useState<Record<string, OptionKey>>(initialAnswers);
   const [doubtfulIds, setDoubtfulIds] = React.useState<string[]>([]);
   const [revealed, setRevealed] = React.useState<
-    Record<string, { correct_option: OptionKey; explanation: string }>
+    Record<
+      string,
+      {
+        subtest: SubtestType;
+        correct_option: OptionKey;
+        option_scores?: Partial<Record<OptionKey, number>> | null;
+        explanation: string;
+      }
+    >
   >({});
   const [checkingId, setCheckingId] = React.useState<string | null>(null);
   const [confirmOpen, setConfirmOpen] = React.useState(false);
@@ -86,7 +99,6 @@ export function CatExamClient({
     answersRef.current = answers;
   }, [answers]);
 
-  // Auto-save draft answers to Supabase with short debounce
   React.useEffect(() => {
     const timer = setTimeout(() => {
       void saveExamDraftAction({ attemptId, answers });
@@ -118,7 +130,6 @@ export function CatExamClient({
     }
   }, [attemptId, router, submitting]);
 
-  // Timer countdown
   React.useEffect(() => {
     if (!pkg.use_timer) return;
 
@@ -144,6 +155,17 @@ export function CatExamClient({
   const answeredCount = Object.keys(answers).length;
   const unansweredCount = questions.length - answeredCount;
 
+  const subtestStarts = React.useMemo(() => {
+    const map: Partial<Record<SubtestType, number>> = {};
+    questions.forEach((q, idx) => {
+      const sub = (q.subtest || "TWK") as SubtestType;
+      if (map[sub] === undefined) {
+        map[sub] = idx;
+      }
+    });
+    return map;
+  }, [questions]);
+
   function selectOption(questionId: string, option: OptionKey) {
     setAnswers((prev) => ({ ...prev, [questionId]: option }));
   }
@@ -167,7 +189,9 @@ export function CatExamClient({
       setRevealed((prev) => ({
         ...prev,
         [questionId]: {
+          subtest: res.subtest,
           correct_option: res.correct_option,
+          option_scores: res.option_scores,
           explanation: res.explanation,
         },
       }));
@@ -190,6 +214,7 @@ export function CatExamClient({
     { key: "E", text: currentQuestion.option_e },
   ];
 
+  const currentSubtest = (currentQuestion.subtest || "TWK") as SubtestType;
   const selectedOption = answers[currentQuestion.id];
   const practiceReveal = revealed[currentQuestion.id];
   const isDoubtful = doubtfulIds.includes(currentQuestion.id);
@@ -250,10 +275,17 @@ export function CatExamClient({
         <div className="lg:col-span-8 space-y-4">
           <Card>
             <CardContent className="p-5 sm:p-6 space-y-5">
-              <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-                <span className="tabular-nums inline-flex items-center rounded-lg bg-[#0A2558] px-3 py-1 text-xs font-bold text-white">
-                  Soal No. {currentIndex + 1} / {questions.length}
-                </span>
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
+                <div className="flex items-center gap-2">
+                  <span className="tabular-nums inline-flex items-center rounded-lg bg-[#0A2558] px-3 py-1 text-xs font-bold text-white">
+                    Soal No. {currentIndex + 1} / {questions.length}
+                  </span>
+                  {currentSubtest !== "UMUM" && (
+                    <Badge variant="default" className="font-bold">
+                      {currentSubtest}
+                    </Badge>
+                  )}
+                </div>
 
                 <button
                   type="button"
@@ -294,10 +326,20 @@ export function CatExamClient({
                   .filter((opt) => opt.text !== null && opt.text !== "")
                   .map((opt) => {
                     const isPicked = selectedOption === opt.key;
-                    const isCorrectRevealed =
-                      practiceReveal?.correct_option === opt.key;
+                    const isTkpReveal =
+                      practiceReveal?.subtest === "TKP" &&
+                      Boolean(practiceReveal?.option_scores);
+                    const tkpOptPoint = isTkpReveal
+                      ? Number(practiceReveal?.option_scores?.[opt.key] ?? 0)
+                      : 0;
+                    const isCorrectRevealed = isTkpReveal
+                      ? tkpOptPoint === 5
+                      : practiceReveal?.correct_option === opt.key;
                     const isWrongPicked =
-                      Boolean(practiceReveal) && isPicked && !isCorrectRevealed;
+                      Boolean(practiceReveal) &&
+                      !isTkpReveal &&
+                      isPicked &&
+                      !isCorrectRevealed;
 
                     return (
                       <button
@@ -306,7 +348,7 @@ export function CatExamClient({
                         onClick={() =>
                           selectOption(currentQuestion.id, opt.key)
                         }
-                        className={`flex w-full items-start gap-3 rounded-xl border p-3.5 text-left text-sm transition-colors cursor-pointer ${
+                        className={`flex w-full items-start justify-between gap-3 rounded-xl border p-3.5 text-left text-sm transition-colors cursor-pointer ${
                           isCorrectRevealed
                             ? "border-emerald-400 bg-emerald-50 text-emerald-950"
                             : isWrongPicked
@@ -316,22 +358,30 @@ export function CatExamClient({
                             : "border-slate-200 bg-white text-slate-800 hover:border-slate-300 hover:bg-slate-50"
                         }`}
                       >
-                        <span
-                          className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-xs font-bold ${
-                            isCorrectRevealed
-                              ? "bg-emerald-600 text-white"
-                              : isWrongPicked
-                              ? "bg-red-600 text-white"
-                              : isPicked
-                              ? "bg-[#1D63EC] text-white"
-                              : "bg-slate-100 text-slate-700"
-                          }`}
-                        >
-                          {opt.key}
-                        </span>
-                        <span className="pt-0.5 leading-relaxed">
-                          {opt.text}
-                        </span>
+                        <div className="flex items-start gap-3">
+                          <span
+                            className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-xs font-bold ${
+                              isCorrectRevealed
+                                ? "bg-emerald-600 text-white"
+                                : isWrongPicked
+                                ? "bg-red-600 text-white"
+                                : isPicked
+                                ? "bg-[#1D63EC] text-white"
+                                : "bg-slate-100 text-slate-700"
+                            }`}
+                          >
+                            {opt.key}
+                          </span>
+                          <span className="pt-0.5 leading-relaxed">
+                            {opt.text}
+                          </span>
+                        </div>
+
+                        {isTkpReveal && tkpOptPoint > 0 && (
+                          <span className="shrink-0 rounded-md border border-slate-200 bg-white px-2 py-0.5 font-mono text-xs font-bold text-[#0A2558]">
+                            {tkpOptPoint} poin
+                          </span>
+                        )}
                       </button>
                     );
                   })}
@@ -360,17 +410,29 @@ export function CatExamClient({
                   {practiceReveal && (
                     <div
                       className={`rounded-xl border p-4 space-y-2 ${
+                        practiceReveal.subtest === "TKP" ||
                         selectedOption === practiceReveal.correct_option
                           ? "border-emerald-200 bg-emerald-50"
                           : "border-amber-200 bg-amber-50"
                       }`}
                     >
                       <div className="flex items-center gap-2 text-sm font-bold">
-                        {selectedOption === practiceReveal.correct_option ? (
+                        {practiceReveal.subtest === "TKP" ? (
                           <>
                             <CheckCircle2 className="h-4 w-4 text-emerald-600" />
                             <span className="text-emerald-900">
-                              Jawaban Benar! (Kunci:{" "}
+                              Pilihan Anda ({selectedOption}):{" "}
+                              {selectedOption && practiceReveal.option_scores
+                                ? `${practiceReveal.option_scores[selectedOption] ?? 0} Poin`
+                                : "Bobot TKP"}{" "}
+                              (Opsi terbaik: {practiceReveal.correct_option})
+                            </span>
+                          </>
+                        ) : selectedOption === practiceReveal.correct_option ? (
+                          <>
+                            <CheckCircle2 className="h-4 w-4 text-emerald-600" />
+                            <span className="text-emerald-900">
+                              Jawaban Benar! (+5 Poin — Kunci:{" "}
                               {practiceReveal.correct_option})
                             </span>
                           </>
@@ -446,7 +508,34 @@ export function CatExamClient({
                 </span>
               </div>
 
-              <div className="grid grid-cols-5 gap-2">
+              {/* Quick Subtest Jump Buttons */}
+              {(subtestStarts.TWK !== undefined ||
+                subtestStarts.TIU !== undefined ||
+                subtestStarts.TKP !== undefined) && (
+                <div className="flex flex-wrap gap-1.5">
+                  {(["TWK", "TIU", "TKP"] as SubtestType[]).map((sub) => {
+                    const startIdx = subtestStarts[sub];
+                    if (startIdx === undefined) return null;
+                    const active = currentSubtest === sub;
+                    return (
+                      <button
+                        key={sub}
+                        type="button"
+                        onClick={() => setCurrentIndex(startIdx)}
+                        className={`rounded-md px-2.5 py-1 text-xs font-bold transition-colors cursor-pointer ${
+                          active
+                            ? "bg-[#0A2558] text-white"
+                            : "border border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100"
+                        }`}
+                      >
+                        {sub} (#{startIdx + 1})
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+
+              <div className="grid grid-cols-5 gap-2 max-h-80 overflow-y-auto pr-0.5">
                 {questions.map((q, idx) => {
                   const isCurrent = idx === currentIndex;
                   const isAnswered = Boolean(answers[q.id]);

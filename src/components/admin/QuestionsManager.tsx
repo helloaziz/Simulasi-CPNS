@@ -33,6 +33,7 @@ import type {
   OptionKey,
   Package,
   QuestionWithAnswer,
+  SubtestType,
 } from "@/types/database";
 
 interface QuestionsManagerProps {
@@ -41,6 +42,7 @@ interface QuestionsManagerProps {
 }
 
 interface QuestionFormState {
+  subtest: SubtestType;
   order_num: number;
   question_text: string;
   image_url: string;
@@ -50,8 +52,15 @@ interface QuestionFormState {
   option_d: string;
   option_e: string;
   correct_option: OptionKey;
+  score_a: number;
+  score_b: number;
+  score_c: number;
+  score_d: number;
+  score_e: number;
   explanation: string;
 }
+
+const OPTION_KEYS: OptionKey[] = ["A", "B", "C", "D", "E"];
 
 export function QuestionsManager({
   pkg,
@@ -72,6 +81,7 @@ export function QuestionsManager({
       : 1;
 
   const [form, setForm] = React.useState<QuestionFormState>({
+    subtest: "TWK",
     order_num: nextOrder,
     question_text: "",
     image_url: "",
@@ -81,12 +91,22 @@ export function QuestionsManager({
     option_d: "",
     option_e: "",
     correct_option: "A",
+    score_a: 5,
+    score_b: 4,
+    score_c: 3,
+    score_d: 2,
+    score_e: 1,
     explanation: "",
   });
 
   function openCreateModal() {
     setEditingId(null);
+    let defaultSubtest: SubtestType = "TWK";
+    if (nextOrder > 65) defaultSubtest = "TKP";
+    else if (nextOrder > 30) defaultSubtest = "TIU";
+
     setForm({
+      subtest: defaultSubtest,
       order_num: nextOrder,
       question_text: "",
       image_url: "",
@@ -96,6 +116,11 @@ export function QuestionsManager({
       option_d: "",
       option_e: "",
       correct_option: "A",
+      score_a: 5,
+      score_b: 4,
+      score_c: 3,
+      score_d: 2,
+      score_e: 1,
       explanation: "",
     });
     setModalOpen(true);
@@ -103,7 +128,9 @@ export function QuestionsManager({
 
   function openEditModal(q: QuestionWithAnswer) {
     setEditingId(q.id);
+    const scores = q.question_answers?.option_scores;
     setForm({
+      subtest: (q.subtest || "TWK") as SubtestType,
       order_num: q.order_num,
       question_text: q.question_text,
       image_url: q.image_url || "",
@@ -113,6 +140,11 @@ export function QuestionsManager({
       option_d: q.option_d,
       option_e: q.option_e || "",
       correct_option: q.question_answers?.correct_option || "A",
+      score_a: Number(scores?.A ?? 5),
+      score_b: Number(scores?.B ?? 4),
+      score_c: Number(scores?.C ?? 3),
+      score_d: Number(scores?.D ?? 2),
+      score_e: Number(scores?.E ?? 1),
       explanation: q.question_answers?.explanation || "",
     });
     setModalOpen(true);
@@ -174,9 +206,34 @@ export function QuestionsManager({
       toast.error("Opsi A, B, C, dan D wajib diisi.");
       return;
     }
-    if (form.correct_option === "E" && !form.option_e.trim()) {
+    if (form.subtest === "TKP" && !form.option_e.trim()) {
+      toast.error("Soal TKP wajib memiliki 5 pilihan (Opsi A sampai E).");
+      return;
+    }
+    if (form.subtest !== "TKP" && form.correct_option === "E" && !form.option_e.trim()) {
       toast.error("Kunci jawaban E tidak valid jika Opsi E dikosongkan.");
       return;
+    }
+
+    let computedCorrectOption: OptionKey = form.correct_option;
+    let optionScoresPayload: Partial<Record<OptionKey, number>> | null = null;
+
+    if (form.subtest === "TKP") {
+      const scoreMap: Record<OptionKey, number> = {
+        A: Math.min(5, Math.max(1, Number(form.score_a) || 1)),
+        B: Math.min(5, Math.max(1, Number(form.score_b) || 1)),
+        C: Math.min(5, Math.max(1, Number(form.score_c) || 1)),
+        D: Math.min(5, Math.max(1, Number(form.score_d) || 1)),
+        E: Math.min(5, Math.max(1, Number(form.score_e) || 1)),
+      };
+      optionScoresPayload = scoreMap;
+      let bestKey: OptionKey = "A";
+      for (const k of OPTION_KEYS) {
+        if (scoreMap[k] > scoreMap[bestKey]) {
+          bestKey = k;
+        }
+      }
+      computedCorrectOption = bestKey;
     }
 
     setSaving(true);
@@ -184,6 +241,7 @@ export function QuestionsManager({
       const supabase = createClient();
       const questionPayload = {
         package_id: pkg.id,
+        subtest: form.subtest,
         order_num: Math.max(1, Number(form.order_num) || 1),
         question_text: form.question_text.trim(),
         image_url: form.image_url.trim() || null,
@@ -217,7 +275,8 @@ export function QuestionsManager({
           .from("question_answers")
           .upsert({
             question_id: savedQuestionId,
-            correct_option: form.correct_option,
+            correct_option: computedCorrectOption,
+            option_scores: optionScoresPayload,
             explanation: form.explanation.trim(),
           });
         if (ansErr) throw ansErr;
@@ -228,7 +287,8 @@ export function QuestionsManager({
           created_at: new Date().toISOString(),
           question_answers: {
             question_id: savedQuestionId,
-            correct_option: form.correct_option,
+            correct_option: computedCorrectOption,
+            option_scores: optionScoresPayload,
             explanation: form.explanation.trim(),
           },
         };
@@ -281,6 +341,10 @@ export function QuestionsManager({
     }
   }
 
+  const twkCount = questions.filter((q) => q.subtest === "TWK").length;
+  const tiuCount = questions.filter((q) => q.subtest === "TIU").length;
+  const tkpCount = questions.filter((q) => q.subtest === "TKP").length;
+
   return (
     <div className="space-y-6">
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
@@ -296,7 +360,7 @@ export function QuestionsManager({
             Kelola Soal: {pkg.title}
           </h1>
           <p className="text-sm text-slate-600">
-            Total {questions.length} butir soal &bull;{" "}
+            Total {questions.length} soal (TWK: {twkCount}, TIU: {tiuCount}, TKP: {tkpCount}) &bull;{" "}
             {pkg.package_type === "latihan" ? "Mode Latihan" : "Mode Simulasi"}
           </p>
         </div>
@@ -337,6 +401,8 @@ export function QuestionsManager({
         <div className="space-y-4">
           {questions.map((q) => {
             const answer = q.question_answers;
+            const subtest = (q.subtest || "TWK") as SubtestType;
+            const isTkp = subtest === "TKP";
             const options: Array<{ key: OptionKey; text: string | null }> = [
               { key: "A", text: q.option_a },
               { key: "B", text: q.option_b },
@@ -349,12 +415,19 @@ export function QuestionsManager({
               <Card key={q.id}>
                 <CardContent className="p-5 space-y-4">
                   <div className="flex items-start justify-between gap-3">
-                    <div className="flex items-center gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
                       <Badge variant="navy">No. {q.order_num}</Badge>
-                      {answer && (
+                      <Badge variant="default">{subtest}</Badge>
+                      {isTkp ? (
                         <Badge variant="success">
-                          Kunci: {answer.correct_option}
+                          Bobot TKP (1–5 Poin)
                         </Badge>
+                      ) : (
+                        answer && (
+                          <Badge variant="success">
+                            Kunci: {answer.correct_option} (+5 Poin)
+                          </Badge>
+                        )
                       )}
                       {!q.option_e && (
                         <Badge variant="secondary">4 Opsi (A–D)</Badge>
@@ -406,18 +479,33 @@ export function QuestionsManager({
                     {options
                       .filter((opt) => opt.text !== null && opt.text !== "")
                       .map((opt) => {
-                        const isCorrect = answer?.correct_option === opt.key;
+                        const optPoint = isTkp
+                          ? Number(answer?.option_scores?.[opt.key] ?? 0)
+                          : answer?.correct_option === opt.key
+                          ? 5
+                          : 0;
+                        const isTop = isTkp
+                          ? optPoint === 5
+                          : answer?.correct_option === opt.key;
+
                         return (
                           <div
                             key={opt.key}
-                            className={`rounded-lg border px-3 py-2 text-xs sm:text-sm ${
-                              isCorrect
+                            className={`flex items-start justify-between gap-2 rounded-lg border px-3 py-2 text-xs sm:text-sm ${
+                              isTop
                                 ? "border-emerald-300 bg-emerald-50 font-semibold text-emerald-950"
                                 : "border-slate-200 bg-slate-50/50 text-slate-700"
                             }`}
                           >
-                            <span className="mr-1.5 font-bold">{opt.key}.</span>
-                            {opt.text}
+                            <div>
+                              <span className="mr-1.5 font-bold">{opt.key}.</span>
+                              {opt.text}
+                            </div>
+                            {isTkp && optPoint > 0 && (
+                              <span className="shrink-0 rounded bg-white px-1.5 py-0.5 font-mono text-[11px] font-bold text-[#0A2558] border border-slate-200">
+                                {optPoint} poin
+                              </span>
+                            )}
                           </div>
                         );
                       })}
@@ -444,19 +532,20 @@ export function QuestionsManager({
       <Dialog open={modalOpen} onOpenChange={setModalOpen}>
         <DialogContent
           onClose={() => setModalOpen(false)}
-          className="max-w-2xl"
+          className="max-w-2xl max-h-[90vh] overflow-y-auto"
         >
           <DialogHeader>
             <DialogTitle>
               {editingId ? "Edit Butir Soal" : "Tambah Soal Baru"}
             </DialogTitle>
             <DialogDescription>
-              Isi opsi A–D (opsi E boleh dikosongkan jika soal hanya 4 pilihan).
+              Pilih subtes SKD (TWK, TIU, atau TKP). Untuk TKP, tentukan bobot
+              1–5 poin pada setiap pilihan A–E.
             </DialogDescription>
           </DialogHeader>
 
           <form onSubmit={handleSave} className="space-y-4">
-            <div className="grid gap-4 sm:grid-cols-4">
+            <div className="grid gap-4 sm:grid-cols-3">
               <div className="space-y-1.5">
                 <Label htmlFor="order_num">Nomor Urut</Label>
                 <Input
@@ -474,25 +563,52 @@ export function QuestionsManager({
                 />
               </div>
 
-              <div className="space-y-1.5 sm:col-span-3">
-                <Label htmlFor="correct_option">Kunci Jawaban</Label>
+              <div className="space-y-1.5">
+                <Label htmlFor="subtest">Subtes SKD</Label>
                 <Select
-                  id="correct_option"
-                  value={form.correct_option}
+                  id="subtest"
+                  value={form.subtest}
                   onChange={(e) =>
                     setForm((prev) => ({
                       ...prev,
-                      correct_option: e.target.value as OptionKey,
+                      subtest: e.target.value as SubtestType,
                     }))
                   }
                 >
-                  <option value="A">A</option>
-                  <option value="B">B</option>
-                  <option value="C">C</option>
-                  <option value="D">D</option>
-                  <option value="E">E</option>
+                  <option value="TWK">TWK (Benar +5, Salah 0)</option>
+                  <option value="TIU">TIU (Benar +5, Salah 0)</option>
+                  <option value="TKP">TKP (Bobot 1–5 per opsi)</option>
+                  <option value="UMUM">UMUM (Standar)</option>
                 </Select>
               </div>
+
+              {form.subtest !== "TKP" ? (
+                <div className="space-y-1.5">
+                  <Label htmlFor="correct_option">Kunci Jawaban</Label>
+                  <Select
+                    id="correct_option"
+                    value={form.correct_option}
+                    onChange={(e) =>
+                      setForm((prev) => ({
+                        ...prev,
+                        correct_option: e.target.value as OptionKey,
+                      }))
+                    }
+                  >
+                    <option value="A">A</option>
+                    <option value="B">B</option>
+                    <option value="C">C</option>
+                    <option value="D">D</option>
+                    <option value="E">E</option>
+                  </Select>
+                </div>
+              ) : (
+                <div className="flex items-end pb-2">
+                  <span className="text-xs font-semibold text-[#1D63EC]">
+                    Atur bobot 1–5 poin di bawah tiap opsi
+                  </span>
+                </div>
+              )}
             </div>
 
             <div className="space-y-1.5">
@@ -558,61 +674,73 @@ export function QuestionsManager({
             </div>
 
             <div className="grid gap-3 sm:grid-cols-2">
-              <div className="space-y-1">
-                <Label htmlFor="option_a">Opsi A *</Label>
-                <Input
-                  id="option_a"
-                  value={form.option_a}
-                  onChange={(e) =>
-                    setForm((prev) => ({ ...prev, option_a: e.target.value }))
-                  }
-                  required
-                />
-              </div>
-              <div className="space-y-1">
-                <Label htmlFor="option_b">Opsi B *</Label>
-                <Input
-                  id="option_b"
-                  value={form.option_b}
-                  onChange={(e) =>
-                    setForm((prev) => ({ ...prev, option_b: e.target.value }))
-                  }
-                  required
-                />
-              </div>
-              <div className="space-y-1">
-                <Label htmlFor="option_c">Opsi C *</Label>
-                <Input
-                  id="option_c"
-                  value={form.option_c}
-                  onChange={(e) =>
-                    setForm((prev) => ({ ...prev, option_c: e.target.value }))
-                  }
-                  required
-                />
-              </div>
-              <div className="space-y-1">
-                <Label htmlFor="option_d">Opsi D *</Label>
-                <Input
-                  id="option_d"
-                  value={form.option_d}
-                  onChange={(e) =>
-                    setForm((prev) => ({ ...prev, option_d: e.target.value }))
-                  }
-                  required
-                />
-              </div>
-              <div className="space-y-1 sm:col-span-2">
-                <Label htmlFor="option_e">Opsi E (Opsional)</Label>
-                <Input
-                  id="option_e"
-                  placeholder="Kosongkan jika soal hanya A sampai D"
-                  value={form.option_e}
-                  onChange={(e) =>
-                    setForm((prev) => ({ ...prev, option_e: e.target.value }))
-                  }
-                />
-              </div>
+              {(
+                [
+                  { key: "A", field: "option_a", scoreField: "score_a", req: true },
+                  { key: "B", field: "option_b", scoreField: "score_b", req: true },
+                  { key: "C", field: "option_c", scoreField: "score_c", req: true },
+                  { key: "D", field: "option_d", scoreField: "score_d", req: true },
+                  {
+                    key: "E",
+                    field: "option_e",
+                    scoreField: "score_e",
+                    req: form.subtest === "TKP",
+                  },
+                ] as const
+              ).map((item) => (
+                <div
+                  key={item.key}
+                  className={`space-y-1 ${
+                    item.key === "E" ? "sm:col-span-2" : ""
+                  }`}
+                >
+                  <div className="flex items-center justify-between">
+                    <Label htmlFor={item.field}>
+                      Opsi {item.key}{" "}
+                      {item.req ? "*" : "(Opsional)"}
+                    </Label>
+                    {form.subtest === "TKP" && (
+                      <div className="flex items-center gap-1.5">
+                        <span className="text-[11px] font-semibold text-slate-500">
+                          Poin:
+                        </span>
+                        <select
+                          value={form[item.scoreField]}
+                          onChange={(e) =>
+                            setForm((prev) => ({
+                              ...prev,
+                              [item.scoreField]: Number(e.target.value),
+                            }))
+                          }
+                          className="rounded border border-slate-300 bg-white px-2 py-0.5 text-xs font-bold text-[#0A2558]"
+                        >
+                          <option value={5}>5</option>
+                          <option value={4}>4</option>
+                          <option value={3}>3</option>
+                          <option value={2}>2</option>
+                          <option value={1}>1</option>
+                        </select>
+                      </div>
+                    )}
+                  </div>
+                  <Input
+                    id={item.field}
+                    placeholder={
+                      item.key === "E" && form.subtest !== "TKP"
+                        ? "Kosongkan jika soal hanya A sampai D"
+                        : ""
+                    }
+                    value={form[item.field]}
+                    onChange={(e) =>
+                      setForm((prev) => ({
+                        ...prev,
+                        [item.field]: e.target.value,
+                      }))
+                    }
+                    required={item.req}
+                  />
+                </div>
+              ))}
             </div>
 
             <div className="space-y-1.5">
@@ -620,7 +748,7 @@ export function QuestionsManager({
               <Textarea
                 id="explanation"
                 rows={3}
-                placeholder="Jelaskan mengapa kunci jawaban tersebut benar..."
+                placeholder="Jelaskan kunci jawaban atau urutan bobot poin TKP..."
                 value={form.explanation}
                 onChange={(e) =>
                   setForm((prev) => ({ ...prev, explanation: e.target.value }))

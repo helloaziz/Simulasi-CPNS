@@ -54,7 +54,7 @@ const SUBTEST_ROWS = [
   {
     code: "TKP",
     name: "Tes Karakteristik Pribadi",
-    desc: "Pelayanan publik, jejaring kerja, sosial budaya, dan TIK",
+    desc: "Pelayanan publik, jejaring kerja, sosial budaya, TIK, profesionalisme, dan anti-radikalisme",
     questions: 45,
     maxScore: 225,
     passingGrade: 166,
