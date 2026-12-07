@@ -12,19 +12,25 @@ import type {
 export async function saveExamDraftAction(input: {
   attemptId: string;
   answers: Record<string, OptionKey>;
-}): Promise<void> {
+}): Promise<{ ok: boolean; error?: string }> {
   const supabase = await createClient();
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  if (!user) return;
+  if (!user) return { ok: false, error: "Unauthorized" };
 
-  await supabase
+  const admin = createAdminClient();
+  const { error } = await admin
     .from("exam_attempts")
     .update({ answers_json: input.answers })
     .eq("id", input.attemptId)
     .eq("user_id", user.id)
     .is("finished_at", null);
+
+  if (error) {
+    return { ok: false, error: error.message };
+  }
+  return { ok: true };
 }
 
 export async function checkPracticeAnswerAction(input: {
@@ -229,7 +235,10 @@ export async function submitExamAttemptAction(input: {
         tkp.total += 1;
         const maxOpt =
           optionScores && Object.values(optionScores).length > 0
-            ? Math.max(...Object.values(optionScores).map((v) => Number(v) || 0), 5)
+            ? Math.max(
+                ...Object.values(optionScores).map((v) => Number(v) || 0),
+                5
+              )
             : 5;
         tkp.max += maxOpt;
 

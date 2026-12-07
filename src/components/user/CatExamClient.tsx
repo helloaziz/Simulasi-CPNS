@@ -65,6 +65,7 @@ export function CatExamClient({
   initialAnswers,
 }: CatExamClientProps) {
   const router = useRouter();
+  const storageKey = `cat_exam_draft_${attemptId}`;
 
   const [currentIndex, setCurrentIndex] = React.useState(0);
   const [answers, setAnswers] =
@@ -93,16 +94,70 @@ export function CatExamClient({
   });
 
   const autoSubmittedRef = React.useRef(false);
+  const hydratedRef = React.useRef(false);
   const answersRef = React.useRef(answers);
 
   React.useEffect(() => {
     answersRef.current = answers;
   }, [answers]);
 
+  // Pulihkan draf lokal (jawaban terakhir, tanda ragu-ragu, dan nomor aktif) saat halaman dimuat/di-refresh
   React.useEffect(() => {
+    try {
+      const raw = window.localStorage.getItem(storageKey);
+      if (raw) {
+        const parsed = JSON.parse(raw) as {
+          answers?: Record<string, OptionKey>;
+          doubtfulIds?: string[];
+          currentIndex?: number;
+        };
+        if (parsed.answers && typeof parsed.answers === "object") {
+          setAnswers((prev) => ({ ...prev, ...parsed.answers }));
+        }
+        if (Array.isArray(parsed.doubtfulIds)) {
+          setDoubtfulIds(parsed.doubtfulIds);
+        }
+        if (
+          typeof parsed.currentIndex === "number" &&
+          parsed.currentIndex >= 0 &&
+          parsed.currentIndex < questions.length
+        ) {
+          setCurrentIndex(parsed.currentIndex);
+        }
+      }
+    } catch {
+      // Abaikan jika localStorage tidak tersedia
+    } finally {
+      hydratedRef.current = true;
+    }
+  }, [storageKey, questions.length]);
+
+  // Simpan instan ke localStorage setiap kali jawaban, ragu-ragu, atau nomor soal berubah
+  React.useEffect(() => {
+    if (!hydratedRef.current) return;
+    try {
+      window.localStorage.setItem(
+        storageKey,
+        JSON.stringify({
+          answers,
+          doubtfulIds,
+          currentIndex,
+          updatedAt: Date.now(),
+        })
+      );
+    } catch {
+      // Abaikan kuota storage penuh
+    }
+  }, [storageKey, answers, doubtfulIds, currentIndex]);
+
+  // Sinkronkan jawaban ke database Supabase
+  React.useEffect(() => {
+    if (!hydratedRef.current) return;
+    if (Object.keys(answers).length === 0) return;
+
     const timer = setTimeout(() => {
       void saveExamDraftAction({ attemptId, answers });
-    }, 400);
+    }, 250);
     return () => clearTimeout(timer);
   }, [attemptId, answers]);
 
@@ -121,6 +176,12 @@ export function CatExamClient({
         return;
       }
 
+      try {
+        window.localStorage.removeItem(storageKey);
+      } catch {
+        // Abaikan
+      }
+
       toast.success("Ujian selesai! Memuat hasil dan pembahasan...");
       router.push(`/dashboard/exam/${res.packageId}/result/${res.attemptId}`);
       router.refresh();
@@ -128,7 +189,7 @@ export function CatExamClient({
       toast.error("Gagal mengirim jawaban ujian.");
       setSubmitting(false);
     }
-  }, [attemptId, router, submitting]);
+  }, [attemptId, router, storageKey, submitting]);
 
   React.useEffect(() => {
     if (!pkg.use_timer) return;
@@ -235,7 +296,7 @@ export function CatExamClient({
             </Badge>
           </div>
           <p className="mt-0.5 text-xs text-slate-500">
-            Terjawab {answeredCount} dari {questions.length} soal
+            Terjawab {answeredCount} dari {questions.length} soal (tersimpan otomatis)
           </p>
         </div>
 
