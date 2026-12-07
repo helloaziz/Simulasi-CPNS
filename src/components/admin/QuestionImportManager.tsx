@@ -19,7 +19,7 @@ import { createClient } from "@/lib/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import type { OptionKey, Package } from "@/types/database";
+import type { OptionKey, Package, SubtestType } from "@/types/database";
 
 interface QuestionImportManagerProps {
   pkg: Package;
@@ -28,6 +28,7 @@ interface QuestionImportManagerProps {
 
 interface ParsedRow {
   rowNumber: number;
+  subtest: SubtestType;
   question_text: string;
   option_a: string;
   option_b: string;
@@ -35,16 +36,56 @@ interface ParsedRow {
   option_d: string;
   option_e: string | null;
   correct_option: OptionKey | "";
+  option_scores: Partial<Record<OptionKey, number>> | null;
   explanation: string;
   image_url: string | null;
   errors: string[];
 }
+
+const OPTION_KEYS: OptionKey[] = ["A", "B", "C", "D", "E"];
 
 function normalizeHeaderKey(key: string): string {
   return key
     .toLowerCase()
     .trim()
     .replace(/\s+/g, "_");
+}
+
+function parseTkpScores(
+  normalized: Record<string, string>,
+  kunciRaw: string
+): Partial<Record<OptionKey, number>> | null {
+  const sA = Number(normalized["skor_a"] || normalized["poin_a"] || 0);
+  const sB = Number(normalized["skor_b"] || normalized["poin_b"] || 0);
+  const sC = Number(normalized["skor_c"] || normalized["poin_c"] || 0);
+  const sD = Number(normalized["skor_d"] || normalized["poin_d"] || 0);
+  const sE = Number(normalized["skor_e"] || normalized["poin_e"] || 0);
+
+  if ([sA, sB, sC, sD, sE].every((n) => n >= 1 && n <= 5)) {
+    return { A: sA, B: sB, C: sC, D: sD, E: sE };
+  }
+
+  // Alternatif di kolom kunci: "A=5,B=4,C=3,D=2,E=1" atau "5,4,3,2,1"
+  const pairMatches = [...kunciRaw.matchAll(/([A-E])\s*[:=]\s*([1-5])/g)];
+  if (pairMatches.length === 5) {
+    const map: Partial<Record<OptionKey, number>> = {};
+    for (const m of pairMatches) {
+      map[m[1] as OptionKey] = Number(m[2]);
+    }
+    if (OPTION_KEYS.every((k) => typeof map[k] === "number")) {
+      return map;
+    }
+  }
+
+  const nums = kunciRaw
+    .split(/[,;/\s]+/)
+    .map((x) => Number(x.trim()))
+    .filter((n) => !Number.isNaN(n));
+  if (nums.length === 5 && nums.every((n) => n >= 1 && n <= 5)) {
+    return { A: nums[0], B: nums[1], C: nums[2], D: nums[3], E: nums[4] };
+  }
+
+  return null;
 }
 
 function mapRawRow(
@@ -55,6 +96,20 @@ function mapRawRow(
   for (const [k, v] of Object.entries(raw)) {
     normalized[normalizeHeaderKey(k)] = String(v ?? "").trim();
   }
+
+  const subtestRaw = (
+    normalized["subtes"] ||
+    normalized["subtest"] ||
+    normalized["kategori"] ||
+    "TWK"
+  )
+    .toUpperCase()
+    .trim();
+
+  const validSubtests: SubtestType[] = ["TWK", "TIU", "TKP", "UMUM"];
+  const subtest: SubtestType = validSubtests.includes(subtestRaw as SubtestType)
+    ? (subtestRaw as SubtestType)
+    : "TWK";
 
   const question_text =
     normalized["pertanyaan"] ||
@@ -84,30 +139,56 @@ function mapRawRow(
   const image_url = image_url_raw ? image_url_raw : null;
 
   const errors: string[] = [];
+  if (!validSubtests.includes(subtestRaw as SubtestType) && subtestRaw !== "") {
+    errors.push("Subtes harus TWK, TIU, TKP, atau UMUM");
+  }
   if (!question_text) errors.push("Pertanyaan kosong");
   if (!option_a) errors.push("Opsi A kosong");
   if (!option_b) errors.push("Opsi B kosong");
   if (!option_c) errors.push("Opsi C kosong");
   if (!option_d) errors.push("Opsi D kosong");
 
-  const validKeys = ["A", "B", "C", "D", "E"];
-  if (!validKeys.includes(kunciRaw)) {
-    errors.push("Kunci harus A, B, C, D, atau E");
-  } else if (kunciRaw === "E" && !option_e) {
-    errors.push("Kunci E tidak valid karena Opsi E kosong");
+  let correct_option: OptionKey | "" = "";
+  let option_scores: Partial<Record<OptionKey, number>> | null = null;
+
+  if (subtest === "TKP") {
+    if (!option_e) {
+      errors.push("Soal TKP wajib memiliki Opsi E");
+    }
+    const parsedScores = parseTkpScores(normalized, kunciRaw);
+    if (!parsedScores) {
+      errors.push("TKP wajib mengisi skor_a..skor_e (1-5)");
+    } else {
+      option_scores = parsedScores;
+      let bestKey: OptionKey = "A";
+      for (const k of OPTION_KEYS) {
+        if ((parsedScores[k] ?? 0) > (parsedScores[bestKey] ?? 0)) {
+          bestKey = k;
+        }
+      }
+      correct_option = bestKey;
+    }
+  } else {
+    if (!OPTION_KEYS.includes(kunciRaw as OptionKey)) {
+      errors.push("Kunci harus A, B, C, D, atau E");
+    } else if (kunciRaw === "E" && !option_e) {
+      errors.push("Kunci E tidak valid karena Opsi E kosong");
+    } else {
+      correct_option = kunciRaw as OptionKey;
+    }
   }
 
   return {
     rowNumber,
+    subtest,
     question_text,
     option_a,
     option_b,
     option_c,
     option_d,
     option_e,
-    correct_option: validKeys.includes(kunciRaw)
-      ? (kunciRaw as OptionKey)
-      : "",
+    correct_option,
+    option_scores,
     explanation,
     image_url,
     errors,
@@ -130,27 +211,63 @@ export function QuestionImportManager({
   function downloadTemplate(format: "xlsx" | "csv") {
     const sampleRows = [
       {
+        subtes: "TWK",
         pertanyaan:
-          "Ibu kota negara Indonesia yang baru menurut UU IKN berada di provinsi...",
-        opsi_a: "Kalimantan Barat",
-        opsi_b: "Kalimantan Tengah",
-        opsi_c: "Kalimantan Timur",
-        opsi_d: "Kalimantan Selatan",
-        opsi_e: "Kalimantan Utara",
-        kunci: "C",
+          "Pancasila sebagai dasar negara tercantum secara resmi dan sah dalam Pembukaan UUD 1945 alinea ke...",
+        opsi_a: "Pertama",
+        opsi_b: "Kedua",
+        opsi_c: "Ketiga",
+        opsi_d: "Keempat",
+        opsi_e: "Kelima",
+        kunci: "D",
+        skor_a: "",
+        skor_b: "",
+        skor_c: "",
+        skor_d: "",
+        skor_e: "",
         pembahasan:
-          "Ibu Kota Nusantara (IKN) terletak di sebagian wilayah Kabupaten Penajam Paser Utara dan Kutai Kartanegara, Kalimantan Timur.",
+          "Rumusan dasar negara Pancasila tercantum pada alinea keempat Pembukaan UUD 1945.",
         image_url: "",
       },
       {
+        subtes: "TIU",
         pertanyaan: "Hasil dari 15 x 4 + 12 adalah...",
         opsi_a: "62",
         opsi_b: "72",
         opsi_c: "82",
         opsi_d: "92",
-        opsi_e: "",
+        opsi_e: "102",
         kunci: "B",
+        skor_a: "",
+        skor_b: "",
+        skor_c: "",
+        skor_d: "",
+        skor_e: "",
         pembahasan: "Perkalian dikerjakan dahulu: (15 x 4) + 12 = 60 + 12 = 72.",
+        image_url: "",
+      },
+      {
+        subtes: "TKP",
+        pertanyaan:
+          "Saat loket pelayanan ramai, seorang warga lanjut usia tampak kebingungan mengisi formulir antrean. Sikap Anda adalah...",
+        opsi_a:
+          "Segera menghampiri, menyapa dengan ramah, dan membantu mengisikan formulir sesuai kebutuhannya",
+        opsi_b:
+          "Meminta rekan kerja yang sedang luang untuk membantu warga tersebut",
+        opsi_c:
+          "Menjelaskan tata cara pengisian dari meja pelayanan dengan suara jelas",
+        opsi_d:
+          "Memintanya menunggu hingga antrean loket utama selesai dilayani",
+        opsi_e:
+          "Menyarankannya meminta bantuan pengunjung lain di ruang tunggu",
+        kunci: "A",
+        skor_a: 5,
+        skor_b: 4,
+        skor_c: 3,
+        skor_d: 2,
+        skor_e: 1,
+        pembahasan:
+          "Aspek Pelayanan Publik: memberikan bantuan langsung secara proaktif, ramah, dan solutif mendapat poin tertinggi (5).",
         image_url: "",
       },
     ];
@@ -161,7 +278,7 @@ export function QuestionImportManager({
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
-      a.download = "template-soal-simulasi-cpns.csv";
+      a.download = "template-soal-skd-cpns.csv";
       a.click();
       URL.revokeObjectURL(url);
       return;
@@ -169,8 +286,8 @@ export function QuestionImportManager({
 
     const ws = XLSX.utils.json_to_sheet(sampleRows);
     const wb = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(wb, ws, "Template Soal");
-    XLSX.writeFile(wb, "template-soal-simulasi-cpns.xlsx");
+    XLSX.utils.book_append_sheet(wb, ws, "Template SKD");
+    XLSX.writeFile(wb, "template-soal-skd-cpns.xlsx");
   }
 
   function processFile(file: File) {
@@ -233,6 +350,7 @@ export function QuestionImportManager({
 
       const questionsToInsert = validRows.map((r, index) => ({
         package_id: pkg.id,
+        subtest: r.subtest,
         order_num: startingOrderNum + index,
         question_text: r.question_text,
         image_url: r.image_url,
@@ -257,6 +375,7 @@ export function QuestionImportManager({
       const answersToInsert = sortedInserted.map((q, idx) => ({
         question_id: q.id,
         correct_option: validRows[idx].correct_option as OptionKey,
+        option_scores: validRows[idx].option_scores,
         explanation: validRows[idx].explanation,
       }));
 
@@ -296,8 +415,8 @@ export function QuestionImportManager({
             Import Soal Massal: {pkg.title}
           </h1>
           <p className="text-sm text-slate-600">
-            Unggah file Excel (.xlsx) atau CSV sesuai template baku, lalu
-            tinjau validasinya sebelum disimpan.
+            Unggah file Excel (.xlsx) atau CSV dengan kolom subtes (TWK/TIU/TKP)
+            dan bobot skor TKP (1–5).
           </p>
         </div>
 
@@ -341,8 +460,8 @@ export function QuestionImportManager({
                 : "Seret & lepas file Excel/CSV di sini, atau klik untuk memilih"}
             </p>
             <p className="mt-1 text-xs text-slate-500">
-              Kolom baku: pertanyaan, opsi_a, opsi_b, opsi_c, opsi_d, opsi_e
-              (opsional), kunci, pembahasan, image_url (opsional)
+              Kolom: subtes (TWK/TIU/TKP), pertanyaan, opsi_a..opsi_e, kunci,
+              skor_a..skor_e (khusus TKP), pembahasan
             </p>
             <input
               type="file"
@@ -396,9 +515,10 @@ export function QuestionImportManager({
                 <thead className="border-b border-slate-200 bg-slate-50 text-xs font-semibold uppercase text-slate-500">
                   <tr>
                     <th className="px-4 py-3">Baris</th>
+                    <th className="px-4 py-3">Subtes</th>
                     <th className="px-4 py-3">Pertanyaan</th>
                     <th className="px-4 py-3">Opsi</th>
-                    <th className="px-4 py-3">Kunci</th>
+                    <th className="px-4 py-3">Kunci / Bobot</th>
                     <th className="px-4 py-3">Status Validasi</th>
                   </tr>
                 </thead>
@@ -415,6 +535,9 @@ export function QuestionImportManager({
                         <td className="px-4 py-3 font-mono font-semibold text-slate-600">
                           #{row.rowNumber}
                         </td>
+                        <td className="px-4 py-3">
+                          <Badge variant="navy">{row.subtest}</Badge>
+                        </td>
                         <td className="max-w-xs px-4 py-3">
                           <p className="line-clamp-2 font-medium text-slate-900">
                             {row.question_text || "(kosong)"}
@@ -428,9 +551,17 @@ export function QuestionImportManager({
                           {row.option_e && <div>E: {row.option_e}</div>}
                         </td>
                         <td className="px-4 py-3">
-                          <Badge variant={hasError ? "destructive" : "default"}>
-                            {row.correct_option || "-"}
-                          </Badge>
+                          {row.subtest === "TKP" && row.option_scores ? (
+                            <span className="font-mono text-xs font-semibold text-[#0A2558]">
+                              A:{row.option_scores.A} B:{row.option_scores.B}{" "}
+                              C:{row.option_scores.C} D:{row.option_scores.D}{" "}
+                              E:{row.option_scores.E}
+                            </span>
+                          ) : (
+                            <Badge variant={hasError ? "destructive" : "default"}>
+                              {row.correct_option || "-"}
+                            </Badge>
+                          )}
                         </td>
                         <td className="px-4 py-3">
                           {hasError ? (

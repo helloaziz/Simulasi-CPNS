@@ -2,6 +2,7 @@ export type UserRole = 'user' | 'admin';
 export type PackageType = 'latihan' | 'simulasi';
 export type PaymentStatus = 'pending' | 'approved' | 'rejected';
 export type OptionKey = 'A' | 'B' | 'C' | 'D' | 'E';
+export type SubtestType = 'TWK' | 'TIU' | 'TKP' | 'UMUM';
 
 export interface Profile {
   id: string;
@@ -31,6 +32,7 @@ export interface Package {
 export interface Question {
   id: string;
   package_id: string;
+  subtest: SubtestType;
   order_num: number;
   question_text: string;
   image_url: string | null;
@@ -45,6 +47,7 @@ export interface Question {
 export interface QuestionAnswer {
   question_id: string;
   correct_option: OptionKey;
+  option_scores?: Partial<Record<OptionKey, number>> | null;
   explanation: string;
 }
 
@@ -76,11 +79,31 @@ export interface PaymentProof {
   created_at: string;
 }
 
+export interface SubtestScoreBreakdown {
+  score: number;
+  max: number;
+  passing_grade: number;
+  passed: boolean;
+  correct: number;
+  total: number;
+}
+
+export interface ExamScoreDetail {
+  mode: 'skd' | 'standard';
+  twk?: SubtestScoreBreakdown;
+  tiu?: SubtestScoreBreakdown;
+  tkp?: SubtestScoreBreakdown;
+  total_score?: number;
+  max_score?: number;
+  passed_all?: boolean;
+}
+
 export interface ExamAttempt {
   id: string;
   user_id: string;
   package_id: string;
   score: number;
+  score_detail?: ExamScoreDetail | null;
   correct_count: number;
   total_questions: number;
   answers_json: Record<string, OptionKey>;
@@ -149,4 +172,3 @@ export interface LiveAnswer {
   points_earned: number;
   answered_at: string;
 }
-
