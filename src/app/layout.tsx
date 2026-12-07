@@ -7,7 +7,7 @@ import "@fontsource/jetbrains-mono/700.css";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "KelasMateri — Platform Tryout & Latihan Soal Terarah",
+  title: "Simulasi CPNS — Platform Tryout & Latihan Soal Terarah",
   description:
     "Platform belajar online berbasis CAT dengan paket latihan, simulasi berdurasi, skor otomatis, dan pembahasan lengkap.",
 };

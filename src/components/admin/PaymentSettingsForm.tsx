@@ -270,7 +270,7 @@ export function PaymentSettingsForm({
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
                   src={qrisUrl}
-                  alt="QRIS KelasMateri"
+                  alt="QRIS Simulasi CPNS"
                   className="h-44 w-44 rounded-lg border border-slate-200 bg-white object-contain p-2"
                 />
               </div>

@@ -165,7 +165,7 @@ export default async function LandingPage() {
     settings?.whatsapp_number || "6289632321244"
   );
   const waHref = `https://wa.me/${waNumber}?text=${encodeURIComponent(
-    "Halo Admin KelasMateri, saya ingin bertanya tentang paket latihan dan tryout."
+    "Halo Admin Simulasi CPNS, saya ingin bertanya tentang paket latihan dan tryout."
   )}`;
 
   return (
@@ -214,7 +214,7 @@ export default async function LandingPage() {
 
               <p className="max-w-lg text-base leading-relaxed text-slate-600 sm:text-[17px] sm:leading-relaxed">
                 Persiapkan diri menghadapi seleksi CPNS &amp; PPPK bersama{" "}
-                <strong className="font-bold text-[#0F172A]">KelasMateri</strong>.
+                <strong className="font-bold text-[#0F172A]">Simulasi CPNS</strong>.
                 Latihan soal terstruktur dengan simulasi CAT, pilihan paket
                 gratis maupun berbayar, dan pembahasan lengkap.
               </p>
@@ -249,7 +249,7 @@ export default async function LandingPage() {
               <div className="relative w-full max-w-[430px] overflow-hidden rounded-t-[200px] rounded-b-[28px] bg-gradient-to-b from-[#D3E6FF] via-[#E5F0FF] to-[#F3F8FF] px-6 pt-8 shadow-[0_18px_45px_rgba(29,99,236,0.10)]">
                 <Image
                   src="/images/hero-asn.png"
-                  alt="Pejuang ASN KelasMateri"
+                  alt="Pejuang ASN Simulasi CPNS"
                   width={900}
                   height={720}
                   priority
@@ -494,7 +494,7 @@ export default async function LandingPage() {
                   Alur Belajar Terstruktur
                 </span>
                 <h2 className="mt-1 text-xl font-extrabold text-[#0A2558]">
-                  Tahapan Persiapan di KelasMateri
+                  Tahapan Persiapan di Simulasi CPNS
                 </h2>
               </div>
               <Link
@@ -858,7 +858,7 @@ export default async function LandingPage() {
             </h2>
             <p className="text-sm text-slate-600">
               Informasi seputar pendaftaran, pembayaran manual, dan pengerjaan
-              soal di KelasMateri.
+              soal di Simulasi CPNS.
             </p>
           </div>
 
@@ -1012,7 +1012,7 @@ export default async function LandingPage() {
           </div>
 
           <div className="mt-8 rounded-xl border border-blue-100 bg-[#F2F7FF] px-5 py-3.5 text-center text-xs leading-relaxed text-slate-600">
-            KelasMateri adalah platform bimbingan dan latihan soal independen
+            Simulasi CPNS adalah platform bimbingan dan latihan soal independen
             untuk membantu persiapan peserta secara terstruktur dan bukan situs
             resmi pemerintah. Pendaftaran CASN resmi hanya melalui{" "}
             <a
@@ -1027,7 +1027,7 @@ export default async function LandingPage() {
           </div>
 
           <div className="mt-6 flex flex-col items-center justify-between gap-2 border-t border-slate-100 pt-6 text-xs text-slate-500 sm:flex-row">
-            <p>&copy; {new Date().getFullYear()} KelasMateri. All rights reserved.</p>
+            <p>&copy; {new Date().getFullYear()} Simulasi CPNS. All rights reserved.</p>
             <p>Platform Latihan &amp; Simulasi CAT</p>
           </div>
         </div>

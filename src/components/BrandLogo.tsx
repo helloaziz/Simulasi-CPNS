@@ -30,7 +30,7 @@ export function BrandLogo({
             dark ? "text-white" : "text-[#0A2558]"
           )}
         >
-          Kelas<span className="text-[#1D63EC]">Materi</span>
+          Simulasi <span className="text-[#1D63EC]">CPNS</span>
         </span>
         {showTagline && (
           <span

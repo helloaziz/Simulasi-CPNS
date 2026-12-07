@@ -210,7 +210,7 @@ export function PaymentSubmissionClient({
   }
 
   const waHref = `https://wa.me/${waDigits}?text=${encodeURIComponent(
-    `Halo Admin KelasMateri, saya sudah mengirim bukti pembayaran:\nNama: ${userName}\nEmail: ${userEmail}\nPaket: ${
+    `Halo Admin Simulasi CPNS, saya sudah mengirim bukti pembayaran:\nNama: ${userName}\nEmail: ${userEmail}\nPaket: ${
       justSubmittedPkg || selectedPkg?.title || "-"
     }\nMohon bantuannya untuk verifikasi. Terima kasih.`
   )}`;
@@ -337,12 +337,12 @@ export function PaymentSubmissionClient({
             {settings.qris_image_url && (
               <div className="rounded-xl border border-slate-200 bg-white p-4 text-center space-y-2">
                 <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
-                  Atau Scan QRIS KelasMateri
+                  Atau Scan QRIS Simulasi CPNS
                 </p>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
                   src={settings.qris_image_url}
-                  alt="QRIS KelasMateri"
+                  alt="QRIS Simulasi CPNS"
                   className="mx-auto max-h-56 rounded-lg object-contain"
                 />
               </div>

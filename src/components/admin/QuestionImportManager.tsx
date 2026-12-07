@@ -161,7 +161,7 @@ export function QuestionImportManager({
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
-      a.download = "template-soal-kelasmateri.csv";
+      a.download = "template-soal-simulasi-cpns.csv";
       a.click();
       URL.revokeObjectURL(url);
       return;
@@ -170,7 +170,7 @@ export function QuestionImportManager({
     const ws = XLSX.utils.json_to_sheet(sampleRows);
     const wb = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb, ws, "Template Soal");
-    XLSX.writeFile(wb, "template-soal-kelasmateri.xlsx");
+    XLSX.writeFile(wb, "template-soal-simulasi-cpns.xlsx");
   }
 
   function processFile(file: File) {

@@ -15,9 +15,9 @@ const FAQ_ITEMS: FaqItem[] = [
       "Bisa. Setelah mendaftar akun gratis, Anda langsung dapat mengerjakan seluruh paket berlabel Gratis di dashboard tanpa perlu verifikasi pembayaran.",
   },
   {
-    question: "Bagaimana sistem pembelian paket berbayar di KelasMateri?",
+    question: "Bagaimana sistem pembelian paket berbayar di Simulasi CPNS?",
     answer:
-      "KelasMateri memakai sistem beli per paket. Jika Anda membeli Paket A, maka hanya akses Paket A yang terbuka dan dapat langsung dikerjakan.",
+      "Simulasi CPNS memakai sistem beli per paket. Jika Anda membeli Paket A, maka hanya akses Paket A yang terbuka dan dapat langsung dikerjakan.",
   },
   {
     question: "Apakah paket soal yang sudah dibuka bisa dikerjakan berulang kali?",
@@ -25,7 +25,7 @@ const FAQ_ITEMS: FaqItem[] = [
       "Ya, paket gratis maupun paket berbayar yang sudah terbuka dapat dikerjakan berulang kali, dan setiap riwayat skor akan tersimpan di halaman Profil & Nilai.",
   },
   {
-    question: "Apakah KelasMateri bisa diakses lewat HP?",
+    question: "Apakah Simulasi CPNS bisa diakses lewat HP?",
     answer:
       "Bisa. Seluruh halaman, katalog soal, hingga simulasi CAT dirancang responsif agar tetap nyaman digunakan di HP, tablet, maupun laptop.",
   },

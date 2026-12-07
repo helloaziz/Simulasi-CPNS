@@ -100,7 +100,7 @@ function LoginForm() {
     <Card className="w-full max-w-md rounded-2xl border-slate-200/80 shadow-[0_14px_38px_rgba(15,23,42,0.06)]">
       <CardHeader className="space-y-2 px-6 pt-8 pb-4 text-center">
         <CardTitle className="text-[26px] font-extrabold tracking-tight text-[#0F172A]">
-          Masuk ke KelasMateri
+          Masuk ke Simulasi CPNS
         </CardTitle>
         <p className="text-sm text-slate-600">
           Lanjutkan latihan soal dan pantau progres belajarmu.

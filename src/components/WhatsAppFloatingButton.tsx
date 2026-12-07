@@ -8,7 +8,7 @@ interface WhatsAppFloatingButtonProps {
 
 export function WhatsAppFloatingButton({
   phoneNumber,
-  message = "Halo Admin KelasMateri, saya ingin bertanya tentang paket soal.",
+  message = "Halo Admin Simulasi CPNS, saya ingin bertanya tentang paket soal.",
 }: WhatsAppFloatingButtonProps) {
   const digits = normalizeWhatsAppNumber(phoneNumber || "6289632321244");
   const href = `https://wa.me/${digits}?text=${encodeURIComponent(message)}`;
