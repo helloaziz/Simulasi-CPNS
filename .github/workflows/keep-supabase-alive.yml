@@ -1,0 +1,18 @@
+name: Keep Supabase Alive
+
+on:
+  schedule:
+    - cron: "0 2 */4 * *"
+  workflow_dispatch:
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ping Supabase REST API
+        run: |
+          curl -s -f -o /dev/null \
+            -H "apikey: sb_publishable_U_lz6Muo09wiIvu_N4sN2Q_OoG2bEjR" \
+            -H "Authorization: Bearer sb_publishable_U_lz6Muo09wiIvu_N4sN2Q_OoG2bEjR" \
+            "https://litgcpmkfgkhnztgkflk.supabase.co/rest/v1/packages?select=id&limit=1"
+          echo "Supabase active!"
