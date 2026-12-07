@@ -102,7 +102,7 @@ const TESTIMONIALS = [
   },
   {
     quote:
-      "Enak karena bisa beli per paket sesuai kebutuhan tanpa harus langganan mahal. Proses verifikasi pembayarannya juga cepat.",
+      "Enak karena bisa langsung mencoba berbagai paket tryout gratis. Tampilan simulasinya juga ringan dan mirip ujian asli.",
     name: "Rizky Pratama",
     role: "Peserta Tryout SKD",
     initials: "RP",
@@ -161,9 +161,9 @@ export default async function LandingPage() {
 
   const dashboardHref =
     session?.profile.role === "admin" ? "/admin/dashboard" : "/dashboard";
-  const waNumber = normalizeWhatsAppNumber(
-    settings?.whatsapp_number || "6289632321244"
-  );
+  const rawWa = settings?.whatsapp_number?.trim();
+  const hasCustomWa = Boolean(rawWa && rawWa !== "6289632321244");
+  const waNumber = normalizeWhatsAppNumber(rawWa || "6289632321244");
   const waHref = `https://wa.me/${waNumber}?text=${encodeURIComponent(
     "Halo Admin Simulasi CPNS, saya ingin bertanya tentang paket latihan dan tryout."
   )}`;
@@ -215,8 +215,8 @@ export default async function LandingPage() {
               <p className="max-w-lg text-base leading-relaxed text-slate-600 sm:text-[17px] sm:leading-relaxed">
                 Persiapkan diri menghadapi seleksi CPNS &amp; PPPK bersama{" "}
                 <strong className="font-bold text-[#0F172A]">Simulasi CPNS</strong>.
-                Latihan soal terstruktur dengan simulasi CAT, pilihan paket
-                gratis maupun berbayar, dan pembahasan lengkap.
+                Latihan soal terstruktur dengan simulasi CAT, beragam paket
+                tryout gratis, dan pembahasan lengkap.
               </p>
 
               <div className="flex flex-col gap-3 pt-1 sm:flex-row sm:flex-wrap sm:items-center">
@@ -312,9 +312,9 @@ export default async function LandingPage() {
               <span className="text-[#1D63EC]">seleksi CASN</span>
             </h2>
             <p className="text-sm leading-relaxed text-slate-600 sm:text-base">
-              Dirancang agar peserta dapat berlatih secara terarah mulai dari
-              paket gratis hingga paket simulasi berbayar tanpa biaya langganan
-              yang memberatkan.
+              Dirancang agar peserta dapat berlatih secara terarah dengan akses
+              paket simulasi gratis yang dapat dikerjakan kapan saja tanpa biaya
+              langganan.
             </p>
           </div>
 
@@ -337,11 +337,11 @@ export default async function LandingPage() {
                 <BookOpen className="h-5 w-5" />
               </div>
               <h3 className="text-base font-bold text-[#0A2558]">
-                Akses Per Paket Fleksibel
+                Akses Paket Gratis
               </h3>
               <p className="text-xs leading-relaxed text-slate-600 sm:text-sm">
-                Coba paket gratis terlebih dahulu, lalu buka hanya paket premium
-                yang benar-benar Anda butuhkan.
+                Semua paket latihan dan simulasi dapat langsung dikerjakan secara
+                gratis setelah mendaftar akun.
               </p>
             </div>
 
@@ -663,12 +663,12 @@ export default async function LandingPage() {
               Paket Soal
             </span>
             <h2 className="text-2xl font-extrabold text-[#0A2558] sm:text-3xl">
-              Investasi untuk{" "}
+              Mulai latihan untuk{" "}
               <span className="text-[#1D63EC]">masa depanmu</span>
             </h2>
             <p className="text-sm text-slate-600">
-              Mulai dari paket gratis atau buka akses paket simulasi premium
-              secara satuan.
+              Pilih paket latihan dan simulasi CAT gratis yang tersedia untuk mulai
+              menguji kemampuanmu.
             </p>
           </div>
 
@@ -857,7 +857,7 @@ export default async function LandingPage() {
               <span className="text-[#1D63EC]">sering diajukan</span>
             </h2>
             <p className="text-sm text-slate-600">
-              Informasi seputar pendaftaran, pembayaran manual, dan pengerjaan
+              Informasi seputar pendaftaran, akses paket gratis, dan pengerjaan
               soal di Simulasi CPNS.
             </p>
           </div>
@@ -971,10 +971,10 @@ export default async function LandingPage() {
                 </li>
                 <li>
                   <Link
-                    href="/dashboard/payment"
+                    href="/dashboard/live"
                     className="hover:text-[#1D63EC]"
                   >
-                    Konfirmasi Pembayaran
+                    Live Quiz
                   </Link>
                 </li>
               </ul>
@@ -983,8 +983,9 @@ export default async function LandingPage() {
             <div className="space-y-2.5 text-sm">
               <p className="font-bold text-[#0A2558]">Kontak Admin</p>
               <div className="space-y-2 text-xs text-slate-600">
-                <a
-                  href={waHref}
+                {hasCustomWa && (
+                  <a
+                    href={waHref}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="inline-flex items-center gap-2 font-semibold text-[#1D63EC] hover:underline"
@@ -1003,9 +1004,10 @@ export default async function LandingPage() {
                     <path d="M9 10a.5.5 0 0 0 1 0V9a.5.5 0 0 0-1 0v1a5 5 0 0 0 5 5h1a.5.5 0 0 0 0-1h-1a.5.5 0 0 0 0 1" />
                   </svg>
                   <span className="tabular-nums">+{waNumber}</span>
-                </a>
+                  </a>
+                )}
                 <p className="text-slate-500">
-                  Layanan bantuan akses paket &amp; verifikasi pembayaran.
+                  Platform latihan &amp; simulasi CAT mandiri untuk persiapan seleksi ASN 2026.
                 </p>
               </div>
             </div>
@@ -1033,7 +1035,7 @@ export default async function LandingPage() {
         </div>
       </footer>
 
-      <WhatsAppFloatingButton phoneNumber={settings?.whatsapp_number} />
+      {hasCustomWa && <WhatsAppFloatingButton phoneNumber={rawWa} />}
     </div>
   );
 }

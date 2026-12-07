@@ -10,29 +10,24 @@ interface FaqItem {
 
 const FAQ_ITEMS: FaqItem[] = [
   {
-    question: "Apakah saya bisa mencoba soal gratis sebelum membeli paket?",
+    question: "Apakah seluruh paket soal di Simulasi CPNS gratis?",
     answer:
-      "Bisa. Setelah mendaftar akun gratis, Anda langsung dapat mengerjakan seluruh paket berlabel Gratis di dashboard tanpa perlu verifikasi pembayaran.",
+      "Ya. Setelah mendaftar akun, Anda langsung dapat mengerjakan seluruh paket latihan dan simulasi CAT berlabel Gratis di dashboard tanpa biaya apa pun.",
   },
   {
-    question: "Bagaimana sistem pembelian paket berbayar di Simulasi CPNS?",
+    question: "Bagaimana cara mulai mengerjakan simulasi tryout?",
     answer:
-      "Simulasi CPNS memakai sistem beli per paket. Jika Anda membeli Paket A, maka hanya akses Paket A yang terbuka dan dapat langsung dikerjakan.",
+      "Daftar akun melalui halaman Registrasi, masuk ke Dashboard, pilih paket soal yang tersedia di Katalog Soal, lalu klik Mulai Ujian.",
   },
   {
-    question: "Apakah paket soal yang sudah dibuka bisa dikerjakan berulang kali?",
+    question: "Apakah paket soal dapat dikerjakan berulang kali?",
     answer:
-      "Ya, paket gratis maupun paket berbayar yang sudah terbuka dapat dikerjakan berulang kali, dan setiap riwayat skor akan tersimpan di halaman Profil & Nilai.",
+      "Ya, seluruh paket yang tersedia dapat dikerjakan berulang kali untuk latihan, dan setiap riwayat skor akan tersimpan otomatis di halaman Profil & Nilai.",
   },
   {
     question: "Apakah Simulasi CPNS bisa diakses lewat HP?",
     answer:
       "Bisa. Seluruh halaman, katalog soal, hingga simulasi CAT dirancang responsif agar tetap nyaman digunakan di HP, tablet, maupun laptop.",
-  },
-  {
-    question: "Bagaimana cara melakukan pembayaran dan konfirmasi akses?",
-    answer:
-      "Buka menu Pembayaran di dashboard, transfer sesuai nominal paket ke Bank BRI atau DANA yang tertera, lalu unggah bukti transfer. Admin akan memverifikasi dan membuka akses paket Anda.",
   },
   {
     question: "Apa perbedaan mode Latihan dan mode Simulasi?",
@@ -42,12 +37,17 @@ const FAQ_ITEMS: FaqItem[] = [
   {
     question: "Apakah semua paket soal menggunakan timer?",
     answer:
-      "Tidak selalu. Pengaturan timer diatur per paket oleh admin — ada paket simulasi berdurasi hitung mundur dan ada paket latihan santai tanpa batas waktu.",
+      "Tidak selalu. Pengaturan timer diatur per paket oleh admin — ada paket simulasi berdurasi hitung mundur seperti ujian CAT asli dan ada paket latihan tanpa batas waktu.",
   },
   {
-    question: "Bagaimana jika saya mengalami kendala akses atau lupa konfirmasi?",
+    question: "Apa itu fitur Live Quiz di dashboard?",
     answer:
-      "Anda dapat langsung menghubungi Admin melalui tombol Hubungi Admin via WhatsApp di halaman pembayaran atau ikon WhatsApp di pojok kanan bawah.",
+      "Live Quiz adalah mode kuis serentak menggunakan kode room sehingga peserta dapat mengerjakan soal bersama-sama dan melihat peringkat skor secara langsung.",
+  },
+  {
+    question: "Apakah nilai ambang batas (passing grade) mengikuti aturan SKD?",
+    answer:
+      "Komposisi subtes TWK (30 soal), TIU (35 soal), dan TKP (45 soal) dengan durasi 100 menit disusun mengacu pada standar seleksi SKD CPNS sebagai bahan evaluasi mandiri.",
   },
 ];
 
