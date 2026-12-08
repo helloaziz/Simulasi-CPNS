@@ -334,6 +334,8 @@ export function CatExamClient({
         <style>{`
           html[data-exam-dark="true"],
           html[data-exam-dark="true"] body,
+          html[data-exam-dark="true"] body > div,
+          html[data-exam-dark="true"] .min-h-screen,
           html[data-exam-dark="true"] main {
             background-color: #0B1120 !important;
             color: #E2E8F0 !important;
@@ -344,10 +346,20 @@ export function CatExamClient({
             border-color: #1E293B !important;
             color: #CBD5E1 !important;
           }
-          html[data-exam-dark="true"] header a,
-          html[data-exam-dark="true"] header button,
-          html[data-exam-dark="true"] header span {
-            color: #CBD5E1;
+          html[data-exam-dark="true"] header p,
+          html[data-exam-dark="true"] header span,
+          html[data-exam-dark="true"] header div {
+            color: #CBD5E1 !important;
+          }
+          html[data-exam-dark="true"] header a[class*="bg-"],
+          html[data-exam-dark="true"] header button {
+            background-color: #19243B !important;
+            border-color: #2C3E5E !important;
+            color: #E2E8F0 !important;
+          }
+          html[data-exam-dark="true"] header a[class*="bg-"]:hover,
+          html[data-exam-dark="true"] header button:hover {
+            background-color: #202E4A !important;
           }
         `}</style>
       )}
