@@ -145,7 +145,7 @@ export function ExamResultClient({
             </div>
             <div className="rounded-lg bg-white/10 px-4 py-2.5 text-center">
               <p className="text-[11px] text-blue-200">
-                {isSkd ? "Lainnya / Kosong" : "Salah / Kosong"}
+                {isSkd ? "Belum Maksimal" : "Salah / Kosong"}
               </p>
               <p className="tabular-nums font-mono text-lg font-extrabold text-red-300">
                 {wrongOrEmptyCount}
