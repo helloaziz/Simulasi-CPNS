@@ -54,13 +54,11 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
       document.documentElement.setAttribute("data-theme", "dark");
     }
 
-    // Bersihkan atribut tema saat keluar ke landing page / login
     return () => {
       document.documentElement.removeAttribute("data-theme");
     };
   }, []);
 
-  // Sinkronkan data-theme dengan state global saat tidak sedang di dalam layar ujian
   React.useEffect(() => {
     if (isExamActive) return;
     document.documentElement.setAttribute(
@@ -111,7 +109,6 @@ export function ThemeToggleButton({
 }) {
   const { isDark, toggleDark, isExamActive } = useAppTheme();
 
-  // Saat ujian berlangsung, toggle navbar disembunyikan (pakai toggle di bawah navigasi soal)
   if (isExamActive) {
     return null;
   }
@@ -121,7 +118,11 @@ export function ThemeToggleButton({
       <button
         type="button"
         onClick={toggleDark}
-        className="flex w-full items-center justify-between rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-700 transition-colors hover:bg-slate-50 cursor-pointer"
+        className={`flex w-full items-center justify-between rounded-xl border px-3 py-2 text-xs font-semibold transition-all duration-150 cursor-pointer ${
+          isDark
+            ? "border-[#2C3E5E] bg-[#19243B] text-[#E2E8F0] hover:border-[#3E5682] hover:bg-[#202E4A]"
+            : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
+        }`}
         aria-label={isDark ? "Ubah ke Mode Terang" : "Ubah ke Mode Gelap"}
       >
         <span className="flex items-center gap-2">
@@ -153,17 +154,21 @@ export function ThemeToggleButton({
       onClick={toggleDark}
       title={isDark ? "Beralih ke Mode Terang" : "Beralih ke Mode Gelap"}
       aria-label={isDark ? "Beralih ke Mode Terang" : "Beralih ke Mode Gelap"}
-      className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 transition-colors hover:bg-slate-50 cursor-pointer"
+      className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-xl border px-3 py-2 text-xs font-semibold transition-all duration-150 cursor-pointer ${
+        isDark
+          ? "border-[#2C3E5E] bg-[#19243B] text-[#E2E8F0] hover:border-[#3E5682] hover:bg-[#202E4A]"
+          : "border-slate-200 bg-white text-slate-700 hover:border-slate-300 hover:bg-slate-50"
+      }`}
     >
       {isDark ? (
         <>
           <Moon className="h-3.5 w-3.5 text-[#7DD3FC]" />
-          <span className="hidden sm:inline">Gelap</span>
+          <span>Gelap</span>
         </>
       ) : (
         <>
           <Sun className="h-3.5 w-3.5 text-amber-500" />
-          <span className="hidden sm:inline">Terang</span>
+          <span>Terang</span>
         </>
       )}
     </button>
