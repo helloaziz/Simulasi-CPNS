@@ -15,6 +15,7 @@ import {
   X,
 } from "lucide-react";
 import { BrandLogo } from "@/components/BrandLogo";
+import { ThemeToggleButton } from "@/components/ThemeProvider";
 import { LogoutButton } from "@/components/auth/LogoutButton";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
@@ -110,13 +111,15 @@ export function AdminSidebar({
         </nav>
       </div>
 
-      <div className="space-y-3 border-t border-slate-200 pt-4">
+      <div className="space-y-2.5 border-t border-slate-200 pt-4">
         <div className="px-2">
           <p className="truncate text-sm font-semibold text-[#0A2558]">
             {profile.full_name}
           </p>
           <p className="truncate text-xs text-slate-500">{profile.email}</p>
         </div>
+
+        <ThemeToggleButton variant="sidebar" />
 
         <Link
           href="/dashboard"
@@ -136,18 +139,21 @@ export function AdminSidebar({
       {/* Mobile Top Bar */}
       <div className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-slate-200 bg-white px-4 lg:hidden">
         <BrandLogo href="/admin/dashboard" showTagline={false} />
-        <button
-          type="button"
-          onClick={() => setMobileOpen((prev) => !prev)}
-          className="rounded-lg border border-slate-200 p-2 text-slate-700 cursor-pointer"
-          aria-label="Toggle menu admin"
-        >
-          {mobileOpen ? (
-            <X className="h-5 w-5" />
-          ) : (
-            <Menu className="h-5 w-5" />
-          )}
-        </button>
+        <div className="flex items-center gap-2">
+          <ThemeToggleButton variant="compact" />
+          <button
+            type="button"
+            onClick={() => setMobileOpen((prev) => !prev)}
+            className="rounded-lg border border-slate-200 p-2 text-slate-700 cursor-pointer"
+            aria-label="Toggle menu admin"
+          >
+            {mobileOpen ? (
+              <X className="h-5 w-5" />
+            ) : (
+              <Menu className="h-5 w-5" />
+            )}
+          </button>
+        </div>
       </div>
 
       {/* Mobile Drawer */}

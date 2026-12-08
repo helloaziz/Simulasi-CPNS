@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { getCurrentSession } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
+import { ThemeInitScript, ThemeProvider } from "@/components/ThemeProvider";
 import { UserNavbar } from "@/components/user/UserNavbar";
 import { WhatsAppFloatingButton } from "@/components/WhatsAppFloatingButton";
 
@@ -26,14 +27,17 @@ export default async function DashboardLayout({
   }
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#F8FAFC]">
-      <UserNavbar profile={session.profile} />
-      <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6 sm:py-8">
-        {children}
-      </main>
-      <WhatsAppFloatingButton
-        phoneNumber={settingsRes.data?.whatsapp_number}
-      />
-    </div>
+    <ThemeProvider>
+      <ThemeInitScript />
+      <div className="min-h-screen flex flex-col bg-[#F8FAFC]">
+        <UserNavbar profile={session.profile} />
+        <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6 sm:py-8">
+          {children}
+        </main>
+        <WhatsAppFloatingButton
+          phoneNumber={settingsRes.data?.whatsapp_number}
+        />
+      </div>
+    </ThemeProvider>
   );
 }
