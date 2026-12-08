@@ -46,17 +46,10 @@ html[data-theme="dark"] {
   --foreground: #e2e8f0;
   --surface: #131c31;
   --border: #24324d;
-
-  /* Override variabel Tailwind v4 agar seluruh bg-slate-50/*, bg-slate-100/*,
-     bg-slate-200/*, dan hover:bg-slate-*/* otomatis gelap & kontras tinggi */
   --color-slate-50: #19243b;
   --color-slate-100: #1e2b45;
   --color-slate-200: #283857;
   --color-slate-300: #364a70;
-  --color-gray-50: #19243b;
-  --color-gray-100: #1e2b45;
-  --color-gray-200: #283857;
-  --color-gray-300: #364a70;
 }
 
 html[data-theme="dark"],
@@ -73,7 +66,7 @@ html[data-theme="dark"] aside > div {
   border-color: #1e293b !important;
 }
 
-/* Permukaan Card, Dialog, & Panel Putih */
+/* 1. Permukaan Kartu Utama & Modal */
 html[data-theme="dark"] .bg-white,
 html[data-theme="dark"] .bg-white\/95,
 html[data-theme="dark"] .bg-white\/90,
@@ -81,21 +74,56 @@ html[data-theme="dark"] .bg-white\/80 {
   background-color: #131c31 !important;
 }
 
-/* Permukaan Sekunder / Nested Box / Hover */
-html[data-theme="dark"] .bg-\[\#F8FAFC\] {
+/* 2. Seluruh Sub-Kartu, Kotak Opsi, Kotak Rekening, & Sekunder (termasuk varian /50 s.d. /80) */
+html[data-theme="dark"] .bg-\[\#F8FAFC\],
+html[data-theme="dark"] .bg-\[\#F6F9FF\],
+html[data-theme="dark"] .bg-\[\#F2F7FF\],
+html[data-theme="dark"] .bg-slate-50,
+html[data-theme="dark"] .bg-slate-50\/50,
+html[data-theme="dark"] .bg-slate-50\/60,
+html[data-theme="dark"] .bg-slate-50\/70,
+html[data-theme="dark"] .bg-slate-50\/80 {
   background-color: #19243b !important;
 }
 
-/* Aksen Biru, Hijau, Kuning, Merah Lembut (Anti-Silau) */
+html[data-theme="dark"] .bg-slate-100,
+html[data-theme="dark"] .bg-slate-200,
+html[data-theme="dark"] .bg-slate-200\/80,
+html[data-theme="dark"] .bg-slate-300 {
+  background-color: #1e2b45 !important;
+}
+
+/* 3. Seluruh Efek Hover Baris Tabel, Tombol, & Item Daftar */
+html[data-theme="dark"] .hover\:bg-slate-50:hover,
+html[data-theme="dark"] .hover\:bg-slate-50\/60:hover,
+html[data-theme="dark"] .hover\:bg-slate-50\/70:hover,
+html[data-theme="dark"] .hover\:bg-slate-100:hover,
+html[data-theme="dark"] .hover\:bg-slate-100\/80:hover,
+html[data-theme="dark"] .hover\:bg-slate-200:hover,
+html[data-theme="dark"] .hover\:bg-\[\#19243B\]:hover {
+  background-color: #1c2842 !important;
+}
+
+html[data-theme="dark"] .hover\:bg-\[\#202E4A\]:hover {
+  background-color: #223152 !important;
+}
+
+/* 4. Aksen Biru, Indigo, Sky, Hijau, Amber, & Merah (termasuk kode hex terang) */
 html[data-theme="dark"] .bg-blue-50,
-html[data-theme="dark"] .bg-blue-50\/50,
 html[data-theme="dark"] .bg-blue-50\/60,
 html[data-theme="dark"] .bg-blue-50\/70,
-html[data-theme="dark"] .bg-blue-50\/80 {
+html[data-theme="dark"] .bg-blue-50\/80,
+html[data-theme="dark"] .bg-blue-50\/90,
+html[data-theme="dark"] .bg-blue-200\/50,
+html[data-theme="dark"] .bg-indigo-50,
+html[data-theme="dark"] .bg-sky-50\/60,
+html[data-theme="dark"] .bg-\[\#EFF6FF\] {
   background-color: rgba(56, 189, 248, 0.14) !important;
 }
 
 html[data-theme="dark"] .hover\:bg-blue-50:hover,
+html[data-theme="dark"] .hover\:bg-blue-50\/40:hover,
+html[data-theme="dark"] .hover\:bg-blue-50\/60:hover,
 html[data-theme="dark"] .hover\:bg-blue-50\/70:hover,
 html[data-theme="dark"] .hover\:bg-blue-100:hover,
 html[data-theme="dark"] .bg-blue-100 {
@@ -103,14 +131,17 @@ html[data-theme="dark"] .bg-blue-100 {
 }
 
 html[data-theme="dark"] .bg-emerald-50,
-html[data-theme="dark"] .bg-emerald-50\/70,
-html[data-theme="dark"] .bg-emerald-100 {
+html[data-theme="dark"] .bg-emerald-100,
+html[data-theme="dark"] .bg-\[\#ECFDF5\] {
   background-color: rgba(16, 185, 129, 0.16) !important;
 }
 
 html[data-theme="dark"] .bg-amber-50,
 html[data-theme="dark"] .bg-amber-50\/70,
-html[data-theme="dark"] .bg-amber-100 {
+html[data-theme="dark"] .bg-amber-100,
+html[data-theme="dark"] .bg-\[\#FFF8EB\],
+html[data-theme="dark"] .bg-\[\#FFFBF2\],
+html[data-theme="dark"] .bg-\[\#FDE68A\]\/85 {
   background-color: rgba(245, 158, 11, 0.17) !important;
 }
 
@@ -120,17 +151,22 @@ html[data-theme="dark"] .bg-red-100 {
   background-color: rgba(239, 68, 68, 0.17) !important;
 }
 
-/* Tombol Navy Bawaan agar Kontras di Latar Gelap */
+html[data-theme="dark"] .hover\:bg-red-50:hover {
+  background-color: rgba(239, 68, 68, 0.24) !important;
+}
+
+/* 5. Tombol Navy Bawaan agar Kontras di Latar Gelap */
 html[data-theme="dark"] .bg-\[\#0A2558\] {
   background-color: #2563eb !important;
   color: #ffffff !important;
 }
 
+html[data-theme="dark"] .hover\:bg-\[\#081d46\]:hover,
 html[data-theme="dark"] .hover\:bg-\[\#0A2558\]\/90:hover {
   background-color: #1d4ed8 !important;
 }
 
-/* Hirarki Warna Teks (WCAG AAA & AA) */
+/* 6. Hirarki Warna Teks (WCAG AAA & AA) */
 html[data-theme="dark"] .text-\[\#0A2558\],
 html[data-theme="dark"] .text-\[\#0F172A\],
 html[data-theme="dark"] .text-slate-900,
@@ -156,7 +192,9 @@ html[data-theme="dark"] .text-\[\#1D63EC\],
 html[data-theme="dark"] .text-blue-600,
 html[data-theme="dark"] .text-blue-700,
 html[data-theme="dark"] .text-blue-800,
-html[data-theme="dark"] .text-blue-900 {
+html[data-theme="dark"] .text-blue-900,
+html[data-theme="dark"] .text-indigo-700,
+html[data-theme="dark"] .text-sky-700 {
   color: #7dd3fc !important;
 }
 
@@ -185,7 +223,7 @@ html[data-theme="dark"] .text-white {
   color: #ffffff !important;
 }
 
-/* Border & Garis Pemisah */
+/* 7. Border & Garis Pemisah */
 html[data-theme="dark"] .border-slate-200,
 html[data-theme="dark"] .border-slate-200\/80,
 html[data-theme="dark"] .border-slate-100,
@@ -196,7 +234,9 @@ html[data-theme="dark"] .divide-slate-100 > :not([hidden]) ~ :not([hidden]) {
 }
 
 html[data-theme="dark"] .border-blue-200,
-html[data-theme="dark"] .border-blue-300 {
+html[data-theme="dark"] .border-blue-300,
+html[data-theme="dark"] .border-indigo-200,
+html[data-theme="dark"] .border-sky-200 {
   border-color: rgba(56, 189, 248, 0.38) !important;
 }
 
@@ -217,7 +257,7 @@ html[data-theme="dark"] .border-red-400 {
   border-color: rgba(239, 68, 68, 0.42) !important;
 }
 
-/* Input, Select, Textarea di Form Admin & User */
+/* 8. Input, Select, Textarea di Form Admin & User */
 html[data-theme="dark"] input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
 html[data-theme="dark"] select,
 html[data-theme="dark"] textarea {
@@ -231,7 +271,7 @@ html[data-theme="dark"] textarea::placeholder {
   color: #64748b !important;
 }
 
-/* Gambar Soal Figural tetap Jelas */
+/* 9. Gambar Soal Figural tetap Jelas */
 html[data-theme="dark"] img[alt*="Gambar soal"],
 html[data-theme="dark"] img[alt*="Perbesaran gambar"] {
   background-color: #f1f5f9 !important;
