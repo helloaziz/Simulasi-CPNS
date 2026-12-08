@@ -8,10 +8,13 @@ import {
   ChevronLeft,
   ChevronRight,
   Clock,
+  Eye,
   Flag,
   Lightbulb,
   Loader2,
+  Moon,
   Send,
+  Sun,
   XCircle,
 } from "lucide-react";
 import { toast } from "sonner";
@@ -45,6 +48,8 @@ interface CatExamClientProps {
   initialAnswers: Record<string, OptionKey>;
 }
 
+const DARK_PREF_KEY = "cat_exam_dark_mode";
+
 function formatSeconds(totalSeconds: number): string {
   const safe = Math.max(0, totalSeconds);
   const hrs = Math.floor(safe / 3600);
@@ -71,6 +76,7 @@ export function CatExamClient({
   const [answers, setAnswers] =
     React.useState<Record<string, OptionKey>>(initialAnswers);
   const [doubtfulIds, setDoubtfulIds] = React.useState<string[]>([]);
+  const [examDarkMode, setExamDarkMode] = React.useState(false);
   const [revealed, setRevealed] = React.useState<
     Record<
       string,
@@ -100,6 +106,42 @@ export function CatExamClient({
   React.useEffect(() => {
     answersRef.current = answers;
   }, [answers]);
+
+  // Pulihkan preferensi dark mode khusus ujian
+  React.useEffect(() => {
+    try {
+      if (window.localStorage.getItem(DARK_PREF_KEY) === "true") {
+        setExamDarkMode(true);
+      }
+    } catch {
+      // Abaikan jika localStorage tidak tersedia
+    }
+  }, []);
+
+  // Aktifkan atribut dark mode hanya selama komponen ujian terpasang (unmount = kembali terang)
+  React.useEffect(() => {
+    const root = document.documentElement;
+    if (examDarkMode) {
+      root.setAttribute("data-exam-dark", "true");
+    } else {
+      root.removeAttribute("data-exam-dark");
+    }
+    return () => {
+      root.removeAttribute("data-exam-dark");
+    };
+  }, [examDarkMode]);
+
+  function toggleExamDarkMode() {
+    setExamDarkMode((prev) => {
+      const next = !prev;
+      try {
+        window.localStorage.setItem(DARK_PREF_KEY, String(next));
+      } catch {
+        // Abaikan
+      }
+      return next;
+    });
+  }
 
   // Pulihkan draf lokal (jawaban terakhir, tanda ragu-ragu, dan nomor aktif) saat halaman dimuat/di-refresh
   React.useEffect(() => {
@@ -280,22 +322,71 @@ export function CatExamClient({
   const practiceReveal = revealed[currentQuestion.id];
   const isDoubtful = doubtfulIds.includes(currentQuestion.id);
 
+  // Palet warna ramah mata (Soft Midnight Slate)
+  const cardSurfaceClass = examDarkMode
+    ? "border-[#24324D] bg-[#131C31] text-[#E2E8F0] shadow-none"
+    : "";
+
   return (
     <div className="space-y-5">
+      {/* Scoped full-viewport dark styling: aktif hanya saat ujian & mode gelap menyala */}
+      {examDarkMode && (
+        <style>{`
+          html[data-exam-dark="true"],
+          html[data-exam-dark="true"] body,
+          html[data-exam-dark="true"] main {
+            background-color: #0B1120 !important;
+            color: #E2E8F0 !important;
+          }
+          html[data-exam-dark="true"] header,
+          html[data-exam-dark="true"] nav {
+            background-color: #11192C !important;
+            border-color: #1E293B !important;
+            color: #CBD5E1 !important;
+          }
+          html[data-exam-dark="true"] header a,
+          html[data-exam-dark="true"] header button,
+          html[data-exam-dark="true"] header span {
+            color: #CBD5E1;
+          }
+        `}</style>
+      )}
+
       {/* Top Bar */}
-      <div className="flex flex-col justify-between gap-3 rounded-xl border border-slate-200 bg-white p-4 shadow-xs sm:flex-row sm:items-center">
+      <div
+        className={`flex flex-col justify-between gap-3 rounded-xl border p-4 transition-colors sm:flex-row sm:items-center ${
+          examDarkMode
+            ? "border-[#24324D] bg-[#131C31]"
+            : "border-slate-200 bg-white shadow-xs"
+        }`}
+      >
         <div>
           <div className="flex flex-wrap items-center gap-2">
-            <h1 className="text-lg font-extrabold text-[#0A2558]">
+            <h1
+              className={`text-lg font-extrabold ${
+                examDarkMode ? "text-[#F1F5F9]" : "text-[#0A2558]"
+              }`}
+            >
               {pkg.title}
             </h1>
-            <Badge variant="secondary">
+            <Badge
+              variant="secondary"
+              className={
+                examDarkMode
+                  ? "border border-[#2C3E5E] bg-[#19243B] text-[#93C5FD]"
+                  : ""
+              }
+            >
               {pkg.package_type === "latihan"
                 ? "Mode Latihan"
                 : "Mode Simulasi"}
             </Badge>
           </div>
-          <p className="mt-0.5 text-xs text-slate-500">
+          <p
+            className={`mt-0.5 text-xs ${
+              examDarkMode ? "text-[#94A3B8]" : "text-slate-500"
+            }`}
+          >
             Terjawab {answeredCount} dari {questions.length} soal (tersimpan otomatis)
           </p>
         </div>
@@ -305,7 +396,11 @@ export function CatExamClient({
             <div
               className={`tabular-nums inline-flex items-center gap-2 rounded-lg border px-3.5 py-2 font-mono text-sm font-bold ${
                 remainingSeconds <= 300
-                  ? "border-red-200 bg-red-50 text-red-700"
+                  ? examDarkMode
+                    ? "border-red-500/40 bg-red-950/50 text-red-300"
+                    : "border-red-200 bg-red-50 text-red-700"
+                  : examDarkMode
+                  ? "border-[#2C3E5E] bg-[#19243B] text-[#7DD3FC]"
                   : "border-blue-200 bg-blue-50 text-[#0A2558]"
               }`}
             >
@@ -313,7 +408,14 @@ export function CatExamClient({
               <span>{formatSeconds(remainingSeconds)}</span>
             </div>
           ) : (
-            <Badge variant="secondary" className="py-1.5 px-3">
+            <Badge
+              variant="secondary"
+              className={`py-1.5 px-3 ${
+                examDarkMode
+                  ? "border border-[#2C3E5E] bg-[#19243B] text-[#CBD5E1]"
+                  : ""
+              }`}
+            >
               Tanpa Batas Waktu
             </Badge>
           )}
@@ -323,6 +425,11 @@ export function CatExamClient({
             variant="navy"
             disabled={submitting}
             onClick={() => setConfirmOpen(true)}
+            className={
+              examDarkMode
+                ? "bg-[#2563EB] text-white hover:bg-[#1D4ED8]"
+                : ""
+            }
           >
             <Send className="h-4 w-4" />
             Selesai Ujian
@@ -334,15 +441,32 @@ export function CatExamClient({
       <div className="grid gap-6 lg:grid-cols-12">
         {/* Question Card */}
         <div className="lg:col-span-8 space-y-4">
-          <Card>
+          <Card className={cardSurfaceClass}>
             <CardContent className="p-5 sm:p-6 space-y-5">
-              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
+              <div
+                className={`flex flex-wrap items-center justify-between gap-2 border-b pb-3 ${
+                  examDarkMode ? "border-[#24324D]" : "border-slate-100"
+                }`}
+              >
                 <div className="flex items-center gap-2">
-                  <span className="tabular-nums inline-flex items-center rounded-lg bg-[#0A2558] px-3 py-1 text-xs font-bold text-white">
+                  <span
+                    className={`tabular-nums inline-flex items-center rounded-lg px-3 py-1 text-xs font-bold ${
+                      examDarkMode
+                        ? "bg-[#1D4ED8] text-white"
+                        : "bg-[#0A2558] text-white"
+                    }`}
+                  >
                     Soal No. {currentIndex + 1} / {questions.length}
                   </span>
                   {currentSubtest !== "UMUM" && (
-                    <Badge variant="default" className="font-bold">
+                    <Badge
+                      variant="default"
+                      className={`font-bold ${
+                        examDarkMode
+                          ? "border border-[#38BDF8]/30 bg-[#38BDF8]/15 text-[#7DD3FC]"
+                          : ""
+                      }`}
+                    >
                       {currentSubtest}
                     </Badge>
                   )}
@@ -353,7 +477,11 @@ export function CatExamClient({
                   onClick={() => toggleDoubtful(currentQuestion.id)}
                   className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
                     isDoubtful
-                      ? "border-amber-300 bg-amber-50 text-amber-800"
+                      ? examDarkMode
+                        ? "border-amber-400/50 bg-amber-400/15 text-amber-300"
+                        : "border-amber-300 bg-amber-50 text-amber-800"
+                      : examDarkMode
+                      ? "border-[#2C3E5E] bg-[#19243B] text-[#CBD5E1] hover:bg-[#202E4A]"
                       : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50"
                   }`}
                 >
@@ -362,7 +490,11 @@ export function CatExamClient({
                 </button>
               </div>
 
-              <div className="whitespace-pre-line text-base leading-relaxed font-medium text-slate-900">
+              <div
+                className={`whitespace-pre-line text-base leading-relaxed font-medium ${
+                  examDarkMode ? "text-[#E2E8F0]" : "text-slate-900"
+                }`}
+              >
                 {currentQuestion.question_text}
               </div>
 
@@ -373,9 +505,17 @@ export function CatExamClient({
                     src={currentQuestion.image_url}
                     alt={`Gambar soal ${currentIndex + 1}`}
                     onClick={() => setZoomImageUrl(currentQuestion.image_url)}
-                    className="max-h-72 cursor-zoom-in rounded-lg border border-slate-200 object-contain"
+                    className={`max-h-72 cursor-zoom-in rounded-lg border object-contain ${
+                      examDarkMode
+                        ? "border-[#2C3E5E] bg-slate-100 p-1.5 brightness-95 contrast-105"
+                        : "border-slate-200"
+                    }`}
                   />
-                  <p className="mt-1 text-[11px] text-slate-400">
+                  <p
+                    className={`mt-1 text-[11px] ${
+                      examDarkMode ? "text-[#94A3B8]" : "text-slate-400"
+                    }`}
+                  >
                     Klik gambar untuk memperbesar
                   </p>
                 </div>
@@ -402,6 +542,43 @@ export function CatExamClient({
                       isPicked &&
                       !isCorrectRevealed;
 
+                    let optionStyle =
+                      "border-slate-200 bg-white text-slate-800 hover:border-slate-300 hover:bg-slate-50";
+                    let badgeStyle = "bg-slate-100 text-slate-700";
+
+                    if (examDarkMode) {
+                      optionStyle =
+                        "border-[#2C3E5E] bg-[#19243B] text-[#E2E8F0] hover:border-[#3E5682] hover:bg-[#202E4A]";
+                      badgeStyle = "bg-[#24324D] text-[#CBD5E1]";
+
+                      if (isCorrectRevealed) {
+                        optionStyle =
+                          "border-emerald-500/50 bg-emerald-950/45 text-emerald-100";
+                        badgeStyle = "bg-emerald-600 text-white";
+                      } else if (isWrongPicked) {
+                        optionStyle =
+                          "border-red-500/50 bg-red-950/45 text-red-100";
+                        badgeStyle = "bg-red-600 text-white";
+                      } else if (isPicked) {
+                        optionStyle =
+                          "border-[#38BDF8] bg-[#38BDF8]/15 text-[#F8FAFC]";
+                        badgeStyle = "bg-[#0284C7] text-white";
+                      }
+                    } else {
+                      if (isCorrectRevealed) {
+                        optionStyle =
+                          "border-emerald-400 bg-emerald-50 text-emerald-950";
+                        badgeStyle = "bg-emerald-600 text-white";
+                      } else if (isWrongPicked) {
+                        optionStyle = "border-red-400 bg-red-50 text-red-950";
+                        badgeStyle = "bg-red-600 text-white";
+                      } else if (isPicked) {
+                        optionStyle =
+                          "border-[#1D63EC] bg-blue-50/80 text-[#0A2558]";
+                        badgeStyle = "bg-[#1D63EC] text-white";
+                      }
+                    }
+
                     return (
                       <button
                         key={opt.key}
@@ -409,27 +586,11 @@ export function CatExamClient({
                         onClick={() =>
                           selectOption(currentQuestion.id, opt.key)
                         }
-                        className={`flex w-full items-start justify-between gap-3 rounded-xl border p-3.5 text-left text-sm transition-colors cursor-pointer ${
-                          isCorrectRevealed
-                            ? "border-emerald-400 bg-emerald-50 text-emerald-950"
-                            : isWrongPicked
-                            ? "border-red-400 bg-red-50 text-red-950"
-                            : isPicked
-                            ? "border-[#1D63EC] bg-blue-50/80 text-[#0A2558]"
-                            : "border-slate-200 bg-white text-slate-800 hover:border-slate-300 hover:bg-slate-50"
-                        }`}
+                        className={`flex w-full items-start justify-between gap-3 rounded-xl border p-3.5 text-left text-sm transition-colors cursor-pointer ${optionStyle}`}
                       >
                         <div className="flex items-start gap-3">
                           <span
-                            className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-xs font-bold ${
-                              isCorrectRevealed
-                                ? "bg-emerald-600 text-white"
-                                : isWrongPicked
-                                ? "bg-red-600 text-white"
-                                : isPicked
-                                ? "bg-[#1D63EC] text-white"
-                                : "bg-slate-100 text-slate-700"
-                            }`}
+                            className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-xs font-bold ${badgeStyle}`}
                           >
                             {opt.key}
                           </span>
@@ -439,7 +600,13 @@ export function CatExamClient({
                         </div>
 
                         {isTkpReveal && tkpOptPoint > 0 && (
-                          <span className="shrink-0 rounded-md border border-slate-200 bg-white px-2 py-0.5 font-mono text-xs font-bold text-[#0A2558]">
+                          <span
+                            className={`shrink-0 rounded-md border px-2 py-0.5 font-mono text-xs font-bold ${
+                              examDarkMode
+                                ? "border-[#2C3E5E] bg-[#131C31] text-[#7DD3FC]"
+                                : "border-slate-200 bg-white text-[#0A2558]"
+                            }`}
+                          >
                             {tkpOptPoint} poin
                           </span>
                         )}
@@ -457,7 +624,11 @@ export function CatExamClient({
                       variant="outline"
                       disabled={checkingId === currentQuestion.id}
                       onClick={() => handleCheckPractice(currentQuestion.id)}
-                      className="border-blue-200 bg-blue-50/60 text-[#1D63EC] hover:bg-blue-100"
+                      className={
+                        examDarkMode
+                          ? "border-[#38BDF8]/40 bg-[#38BDF8]/10 text-[#7DD3FC] hover:bg-[#38BDF8]/20"
+                          : "border-blue-200 bg-blue-50/60 text-[#1D63EC] hover:bg-blue-100"
+                      }
                     >
                       {checkingId === currentQuestion.id ? (
                         <Loader2 className="h-4 w-4 animate-spin" />
@@ -473,34 +644,76 @@ export function CatExamClient({
                       className={`rounded-xl border p-4 space-y-2 ${
                         practiceReveal.subtest === "TKP" ||
                         selectedOption === practiceReveal.correct_option
-                          ? "border-emerald-200 bg-emerald-50"
+                          ? examDarkMode
+                            ? "border-emerald-500/40 bg-emerald-950/35"
+                            : "border-emerald-200 bg-emerald-50"
+                          : examDarkMode
+                          ? "border-amber-500/40 bg-amber-950/35"
                           : "border-amber-200 bg-amber-50"
                       }`}
                     >
                       <div className="flex items-center gap-2 text-sm font-bold">
                         {practiceReveal.subtest === "TKP" ? (
                           <>
-                            <CheckCircle2 className="h-4 w-4 text-emerald-600" />
-                            <span className="text-emerald-900">
+                            <CheckCircle2
+                              className={`h-4 w-4 ${
+                                examDarkMode
+                                  ? "text-emerald-400"
+                                  : "text-emerald-600"
+                              }`}
+                            />
+                            <span
+                              className={
+                                examDarkMode
+                                  ? "text-emerald-200"
+                                  : "text-emerald-900"
+                              }
+                            >
                               Pilihan Anda ({selectedOption}):{" "}
                               {selectedOption && practiceReveal.option_scores
-                                ? `${practiceReveal.option_scores[selectedOption] ?? 0} Poin`
+                                ? `${
+                                    practiceReveal.option_scores[
+                                      selectedOption
+                                    ] ?? 0
+                                  } Poin`
                                 : "Bobot TKP"}{" "}
                               (Opsi terbaik: {practiceReveal.correct_option})
                             </span>
                           </>
                         ) : selectedOption === practiceReveal.correct_option ? (
                           <>
-                            <CheckCircle2 className="h-4 w-4 text-emerald-600" />
-                            <span className="text-emerald-900">
+                            <CheckCircle2
+                              className={`h-4 w-4 ${
+                                examDarkMode
+                                  ? "text-emerald-400"
+                                  : "text-emerald-600"
+                              }`}
+                            />
+                            <span
+                              className={
+                                examDarkMode
+                                  ? "text-emerald-200"
+                                  : "text-emerald-900"
+                              }
+                            >
                               Jawaban Benar! (+5 Poin — Kunci:{" "}
                               {practiceReveal.correct_option})
                             </span>
                           </>
                         ) : (
                           <>
-                            <XCircle className="h-4 w-4 text-red-600" />
-                            <span className="text-slate-900">
+                            <XCircle
+                              className={`h-4 w-4 ${
+                                examDarkMode ? "text-red-400" : "text-red-600"
+                              }`}
+                            />
+                            <span
+                              className={
+                                examDarkMode
+                                  ? "text-[#F1F5F9]"
+                                  : "text-slate-900"
+                              }
+                            >
                               Kurang Tepat — Kunci Jawaban:{" "}
                               {practiceReveal.correct_option}
                             </span>
@@ -508,7 +721,11 @@ export function CatExamClient({
                         )}
                       </div>
                       {practiceReveal.explanation && (
-                        <p className="whitespace-pre-line text-xs leading-relaxed text-slate-700 sm:text-sm">
+                        <p
+                          className={`whitespace-pre-line text-xs leading-relaxed sm:text-sm ${
+                            examDarkMode ? "text-[#CBD5E1]" : "text-slate-700"
+                          }`}
+                        >
                           {practiceReveal.explanation}
                         </p>
                       )}
@@ -518,12 +735,21 @@ export function CatExamClient({
               )}
 
               {/* Navigation Footer */}
-              <div className="flex items-center justify-between border-t border-slate-100 pt-4">
+              <div
+                className={`flex items-center justify-between border-t pt-4 ${
+                  examDarkMode ? "border-[#24324D]" : "border-slate-100"
+                }`}
+              >
                 <Button
                   type="button"
                   variant="outline"
                   disabled={currentIndex === 0}
                   onClick={() => setCurrentIndex((i) => Math.max(0, i - 1))}
+                  className={
+                    examDarkMode
+                      ? "border-[#2C3E5E] bg-[#19243B] text-[#E2E8F0] hover:bg-[#202E4A] disabled:opacity-40"
+                      : ""
+                  }
                 >
                   <ChevronLeft className="h-4 w-4" />
                   Sebelumnya
@@ -537,6 +763,11 @@ export function CatExamClient({
                         Math.min(questions.length - 1, i + 1)
                       )
                     }
+                    className={
+                      examDarkMode
+                        ? "bg-[#2563EB] text-white hover:bg-[#1D4ED8]"
+                        : ""
+                    }
                   >
                     Selanjutnya
                     <ChevronRight className="h-4 w-4" />
@@ -546,6 +777,11 @@ export function CatExamClient({
                     type="button"
                     variant="navy"
                     onClick={() => setConfirmOpen(true)}
+                    className={
+                      examDarkMode
+                        ? "bg-[#2563EB] text-white hover:bg-[#1D4ED8]"
+                        : ""
+                    }
                   >
                     Selesai Ujian
                     <Send className="h-4 w-4" />
@@ -556,104 +792,235 @@ export function CatExamClient({
           </Card>
         </div>
 
-        {/* Right: Question Number Grid */}
+        {/* Right: Question Number Grid + Exam Dark Mode Toggle */}
         <div className="lg:col-span-4">
-          <Card className="sticky top-24">
-            <CardContent className="p-5 space-y-4">
-              <div className="flex items-center justify-between">
-                <h2 className="text-sm font-bold text-[#0A2558]">
-                  Navigasi Nomor Soal
-                </h2>
-                <span className="text-xs text-slate-500">
-                  {questions.length} Soal
-                </span>
-              </div>
+          <div className="sticky top-24 space-y-4">
+            <Card className={cardSurfaceClass}>
+              <CardContent className="p-5 space-y-4">
+                <div className="flex items-center justify-between">
+                  <h2
+                    className={`text-sm font-bold ${
+                      examDarkMode ? "text-[#F1F5F9]" : "text-[#0A2558]"
+                    }`}
+                  >
+                    Navigasi Nomor Soal
+                  </h2>
+                  <span
+                    className={`text-xs ${
+                      examDarkMode ? "text-[#94A3B8]" : "text-slate-500"
+                    }`}
+                  >
+                    {questions.length} Soal
+                  </span>
+                </div>
 
-              {/* Quick Subtest Jump Buttons */}
-              {(subtestStarts.TWK !== undefined ||
-                subtestStarts.TIU !== undefined ||
-                subtestStarts.TKP !== undefined) && (
-                <div className="flex flex-wrap gap-1.5">
-                  {(["TWK", "TIU", "TKP"] as SubtestType[]).map((sub) => {
-                    const startIdx = subtestStarts[sub];
-                    if (startIdx === undefined) return null;
-                    const active = currentSubtest === sub;
+                {/* Quick Subtest Jump Buttons */}
+                {(subtestStarts.TWK !== undefined ||
+                  subtestStarts.TIU !== undefined ||
+                  subtestStarts.TKP !== undefined) && (
+                  <div className="flex flex-wrap gap-1.5">
+                    {(["TWK", "TIU", "TKP"] as SubtestType[]).map((sub) => {
+                      const startIdx = subtestStarts[sub];
+                      if (startIdx === undefined) return null;
+                      const active = currentSubtest === sub;
+                      return (
+                        <button
+                          key={sub}
+                          type="button"
+                          onClick={() => setCurrentIndex(startIdx)}
+                          className={`rounded-md px-2.5 py-1 text-xs font-bold transition-colors cursor-pointer ${
+                            active
+                              ? examDarkMode
+                                ? "bg-[#2563EB] text-white"
+                                : "bg-[#0A2558] text-white"
+                              : examDarkMode
+                              ? "border border-[#2C3E5E] bg-[#19243B] text-[#CBD5E1] hover:bg-[#202E4A]"
+                              : "border border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100"
+                          }`}
+                        >
+                          {sub} (#{startIdx + 1})
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+
+                <div className="grid grid-cols-5 gap-2 max-h-80 overflow-y-auto pr-0.5">
+                  {questions.map((q, idx) => {
+                    const isCurrent = idx === currentIndex;
+                    const isAnswered = Boolean(answers[q.id]);
+                    const isDoubt = doubtfulIds.includes(q.id);
+
+                    let colorClass = examDarkMode
+                      ? "border-[#2C3E5E] bg-[#19243B] text-[#CBD5E1] hover:bg-[#202E4A]"
+                      : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50";
+
+                    if (isDoubt) {
+                      colorClass = examDarkMode
+                        ? "border-amber-400/50 bg-amber-400/20 text-amber-200"
+                        : "border-amber-300 bg-amber-100 text-amber-900";
+                    } else if (isAnswered) {
+                      colorClass = examDarkMode
+                        ? "border-[#38BDF8] bg-[#0284C7] text-white"
+                        : "border-[#1D63EC] bg-[#1D63EC] text-white";
+                    }
+
+                    const ringClass = isCurrent
+                      ? examDarkMode
+                        ? "ring-2 ring-[#7DD3FC] ring-offset-1 ring-offset-[#131C31]"
+                        : "ring-2 ring-[#0A2558] ring-offset-1"
+                      : "";
+
                     return (
                       <button
-                        key={sub}
+                        key={q.id}
                         type="button"
-                        onClick={() => setCurrentIndex(startIdx)}
-                        className={`rounded-md px-2.5 py-1 text-xs font-bold transition-colors cursor-pointer ${
-                          active
-                            ? "bg-[#0A2558] text-white"
-                            : "border border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100"
-                        }`}
+                        onClick={() => setCurrentIndex(idx)}
+                        className={`tabular-nums font-mono h-10 rounded-lg border text-xs font-bold transition-all cursor-pointer ${colorClass} ${ringClass}`}
                       >
-                        {sub} (#{startIdx + 1})
+                        {idx + 1}
                       </button>
                     );
                   })}
                 </div>
-              )}
 
-              <div className="grid grid-cols-5 gap-2 max-h-80 overflow-y-auto pr-0.5">
-                {questions.map((q, idx) => {
-                  const isCurrent = idx === currentIndex;
-                  const isAnswered = Boolean(answers[q.id]);
-                  const isDoubt = doubtfulIds.includes(q.id);
+                <div
+                  className={`space-y-1.5 border-t pt-3 text-xs ${
+                    examDarkMode
+                      ? "border-[#24324D] text-[#94A3B8]"
+                      : "border-slate-100 text-slate-600"
+                  }`}
+                >
+                  <div className="flex items-center gap-2">
+                    <span
+                      className={`h-3.5 w-3.5 rounded ${
+                        examDarkMode ? "bg-[#0284C7]" : "bg-[#1D63EC]"
+                      }`}
+                    />
+                    <span>Sudah Dijawab ({answeredCount})</span>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <span
+                      className={`h-3.5 w-3.5 rounded border ${
+                        examDarkMode
+                          ? "border-amber-400/50 bg-amber-400/20"
+                          : "border-amber-300 bg-amber-100"
+                      }`}
+                    />
+                    <span>Ragu-ragu ({doubtfulIds.length})</span>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <span
+                      className={`h-3.5 w-3.5 rounded border ${
+                        examDarkMode
+                          ? "border-[#2C3E5E] bg-[#19243B]"
+                          : "border-slate-200 bg-white"
+                      }`}
+                    />
+                    <span>Belum Dijawab ({unansweredCount})</span>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
 
-                  let colorClass =
-                    "border-slate-200 bg-white text-slate-700 hover:bg-slate-50";
-                  if (isDoubt) {
-                    colorClass =
-                      "border-amber-300 bg-amber-100 text-amber-900";
-                  } else if (isAnswered) {
-                    colorClass = "border-[#1D63EC] bg-[#1D63EC] text-white";
-                  }
-
-                  return (
-                    <button
-                      key={q.id}
-                      type="button"
-                      onClick={() => setCurrentIndex(idx)}
-                      className={`tabular-nums font-mono h-10 rounded-lg border text-xs font-bold transition-all cursor-pointer ${colorClass} ${
-                        isCurrent ? "ring-2 ring-[#0A2558] ring-offset-1" : ""
+            {/* Eye-Comfort Dark Mode Toggle Card (Khusus Layar Ujian) */}
+            <Card className={cardSurfaceClass}>
+              <CardContent className="p-4">
+                <div className="flex items-center justify-between gap-3">
+                  <div className="flex items-center gap-2.5">
+                    <div
+                      className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border ${
+                        examDarkMode
+                          ? "border-[#38BDF8]/30 bg-[#38BDF8]/15 text-[#7DD3FC]"
+                          : "border-slate-200 bg-slate-50 text-[#0A2558]"
                       }`}
                     >
-                      {idx + 1}
-                    </button>
-                  );
-                })}
-              </div>
+                      {examDarkMode ? (
+                        <Moon className="h-4 w-4" />
+                      ) : (
+                        <Sun className="h-4 w-4" />
+                      )}
+                    </div>
+                    <div>
+                      <p
+                        className={`text-xs font-bold ${
+                          examDarkMode ? "text-[#F1F5F9]" : "text-[#0A2558]"
+                        }`}
+                      >
+                        Mode Gelap Ujian
+                      </p>
+                      <p
+                        className={`text-[11px] leading-snug ${
+                          examDarkMode ? "text-[#94A3B8]" : "text-slate-500"
+                        }`}
+                      >
+                        {examDarkMode
+                          ? "Aktif · Redam silau untuk baca 100 menit"
+                          : "Kurangi lelah mata saat mengerjakan soal"}
+                      </p>
+                    </div>
+                  </div>
 
-              <div className="space-y-1.5 border-t border-slate-100 pt-3 text-xs text-slate-600">
-                <div className="flex items-center gap-2">
-                  <span className="h-3.5 w-3.5 rounded bg-[#1D63EC]" />
-                  <span>Sudah Dijawab ({answeredCount})</span>
+                  <button
+                    type="button"
+                    role="switch"
+                    aria-checked={examDarkMode}
+                    aria-label="Aktifkan Mode Gelap Ujian"
+                    onClick={toggleExamDarkMode}
+                    className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full border transition-colors cursor-pointer ${
+                      examDarkMode
+                        ? "border-[#38BDF8] bg-[#0284C7]"
+                        : "border-slate-300 bg-slate-200"
+                    }`}
+                  >
+                    <span
+                      className={`inline-block h-4 w-4 transform rounded-full bg-white shadow-xs transition-transform ${
+                        examDarkMode ? "translate-x-6" : "translate-x-1"
+                      }`}
+                    />
+                  </button>
                 </div>
-                <div className="flex items-center gap-2">
-                  <span className="h-3.5 w-3.5 rounded border border-amber-300 bg-amber-100" />
-                  <span>Ragu-ragu ({doubtfulIds.length})</span>
+
+                <div
+                  className={`mt-2.5 flex items-center gap-1.5 border-t pt-2 text-[10px] ${
+                    examDarkMode
+                      ? "border-[#24324D] text-[#94A3B8]"
+                      : "border-slate-100 text-slate-400"
+                  }`}
+                >
+                  <Eye className="h-3 w-3 shrink-0" />
+                  <span>
+                    Hanya aktif selama ujian berlangsung (otomatis kembali terang setelah selesai)
+                  </span>
                 </div>
-                <div className="flex items-center gap-2">
-                  <span className="h-3.5 w-3.5 rounded border border-slate-200 bg-white" />
-                  <span>Belum Dijawab ({unansweredCount})</span>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
+              </CardContent>
+            </Card>
+          </div>
         </div>
       </div>
 
       {/* Confirm Submit Dialog */}
       <Dialog open={confirmOpen} onOpenChange={setConfirmOpen}>
-        <DialogContent onClose={() => setConfirmOpen(false)}>
+        <DialogContent
+          onClose={() => setConfirmOpen(false)}
+          className={
+            examDarkMode
+              ? "border-[#24324D] bg-[#131C31] text-[#E2E8F0]"
+              : ""
+          }
+        >
           <DialogHeader>
-            <DialogTitle className="flex items-center gap-2">
+            <DialogTitle
+              className={`flex items-center gap-2 ${
+                examDarkMode ? "text-[#F1F5F9]" : ""
+              }`}
+            >
               <AlertTriangle className="h-5 w-5 text-amber-500" />
               Selesaikan Ujian Sekarang?
             </DialogTitle>
-            <DialogDescription>
+            <DialogDescription
+              className={examDarkMode ? "text-[#94A3B8]" : ""}
+            >
               Anda telah menjawab <strong>{answeredCount}</strong> dari{" "}
               <strong>{questions.length}</strong> soal.
               {unansweredCount > 0 &&
@@ -667,6 +1034,11 @@ export function CatExamClient({
               variant="outline"
               disabled={submitting}
               onClick={() => setConfirmOpen(false)}
+              className={
+                examDarkMode
+                  ? "border-[#2C3E5E] bg-[#19243B] text-[#E2E8F0] hover:bg-[#202E4A]"
+                  : ""
+              }
             >
               Lanjut Kerjakan
             </Button>
@@ -674,6 +1046,11 @@ export function CatExamClient({
               type="button"
               disabled={submitting}
               onClick={handleFinalSubmit}
+              className={
+                examDarkMode
+                  ? "bg-[#2563EB] text-white hover:bg-[#1D4ED8]"
+                  : ""
+              }
             >
               {submitting && <Loader2 className="h-4 w-4 animate-spin" />}
               Ya, Kumpulkan Jawaban
@@ -691,14 +1068,20 @@ export function CatExamClient({
       >
         <DialogContent
           onClose={() => setZoomImageUrl(null)}
-          className="max-w-3xl p-4"
+          className={`max-w-3xl p-4 ${
+            examDarkMode ? "border-[#24324D] bg-[#131C31]" : ""
+          }`}
         >
           {zoomImageUrl && (
             // eslint-disable-next-line @next/next/no-img-element
             <img
               src={zoomImageUrl}
               alt="Perbesaran gambar soal"
-              className="mx-auto max-h-[80vh] w-full object-contain"
+              className={`mx-auto max-h-[80vh] w-full object-contain ${
+                examDarkMode
+                  ? "rounded-lg bg-slate-100 p-2 brightness-95 contrast-105"
+                  : ""
+              }`}
             />
           )}
         </DialogContent>
