@@ -13,6 +13,7 @@ import {
   X,
 } from "lucide-react";
 import { BrandLogo } from "@/components/BrandLogo";
+import { ThemeToggleButton } from "@/components/ThemeProvider";
 import { LogoutButton } from "@/components/auth/LogoutButton";
 import { cn } from "@/lib/utils";
 import type { Profile } from "@/types/database";
@@ -60,7 +61,8 @@ export function UserNavbar({ profile }: { profile: Profile }) {
         </nav>
 
         {/* Right Actions */}
-        <div className="hidden md:flex items-center gap-3">
+        <div className="hidden md:flex items-center gap-2.5">
+          <ThemeToggleButton variant="compact" />
           {profile.role === "admin" && (
             <Link
               href="/admin/dashboard"
@@ -80,18 +82,21 @@ export function UserNavbar({ profile }: { profile: Profile }) {
         </div>
 
         {/* Mobile Toggle */}
-        <button
-          type="button"
-          onClick={() => setMobileOpen((prev) => !prev)}
-          className="rounded-lg border border-slate-200 p-2 text-slate-700 md:hidden cursor-pointer"
-          aria-label="Toggle menu"
-        >
-          {mobileOpen ? (
-            <X className="h-5 w-5" />
-          ) : (
-            <Menu className="h-5 w-5" />
-          )}
-        </button>
+        <div className="flex items-center gap-2 md:hidden">
+          <ThemeToggleButton variant="compact" />
+          <button
+            type="button"
+            onClick={() => setMobileOpen((prev) => !prev)}
+            className="rounded-lg border border-slate-200 p-2 text-slate-700 cursor-pointer"
+            aria-label="Toggle menu"
+          >
+            {mobileOpen ? (
+              <X className="h-5 w-5" />
+            ) : (
+              <Menu className="h-5 w-5" />
+            )}
+          </button>
+        </div>
       </div>
 
       {/* Mobile Menu */}
