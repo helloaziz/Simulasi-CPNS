@@ -26,6 +26,7 @@ import {
   revealLiveQuestionAction,
   startLiveSessionAction,
 } from "@/app/live/actions";
+import { QuestionTextRenderer } from "@/components/QuestionTextRenderer";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -526,9 +527,10 @@ export function AdminLiveHostRoom({
                       </span>
                     </div>
 
-                    <p className="whitespace-pre-line text-base font-semibold leading-relaxed text-[#0A2558]">
-                      {activeQuestion.question_text}
-                    </p>
+                    <QuestionTextRenderer
+                      text={activeQuestion.question_text}
+                      className="text-base font-semibold leading-relaxed text-[#0A2558]"
+                    />
 
                     {activeQuestion.image_url && (
                       // eslint-disable-next-line @next/next/no-img-element

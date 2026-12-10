@@ -16,6 +16,7 @@ import {
 import { toast } from "sonner";
 import { createClient } from "@/lib/supabase/client";
 import { Button } from "@/components/ui/button";
+import { QuestionTextRenderer } from "@/components/QuestionTextRenderer";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -460,9 +461,10 @@ export function QuestionsManager({
                     </div>
                   </div>
 
-                  <p className="whitespace-pre-line text-sm font-medium leading-relaxed text-slate-900">
-                    {q.question_text}
-                  </p>
+                  <QuestionTextRenderer
+                    text={q.question_text}
+                    className="text-sm font-medium leading-relaxed text-slate-900"
+                  />
 
                   {q.image_url && (
                     <div>

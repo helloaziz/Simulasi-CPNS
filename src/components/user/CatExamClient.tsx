@@ -24,6 +24,7 @@ import {
   submitExamAttemptAction,
 } from "@/app/dashboard/exam/actions";
 import { useAppTheme } from "@/components/ThemeProvider";
+import { QuestionTextRenderer } from "@/components/QuestionTextRenderer";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -412,9 +413,10 @@ export function CatExamClient({
                 </button>
               </div>
 
-              <div className="whitespace-pre-line text-base leading-relaxed font-medium text-slate-900">
-                {currentQuestion.question_text}
-              </div>
+              <QuestionTextRenderer
+                text={currentQuestion.question_text}
+                className="text-base leading-relaxed font-medium text-slate-900"
+              />
 
               {currentQuestion.image_url && (
                 <div>

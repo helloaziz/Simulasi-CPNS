@@ -21,6 +21,7 @@ import {
   submitLiveAnswerAction,
   type LiveParticipantPayload,
 } from "@/app/live/actions";
+import { QuestionTextRenderer } from "@/components/QuestionTextRenderer";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -546,9 +547,10 @@ export function UserLiveRoomClient({
                       )}
                     </div>
 
-                    <p className="whitespace-pre-line text-sm font-semibold text-slate-900">
-                      {q.question_text}
-                    </p>
+                    <QuestionTextRenderer
+                      text={q.question_text}
+                      className="text-sm font-semibold text-slate-900"
+                    />
 
                     {sol && (
                       <div className="rounded-lg border border-blue-100 bg-blue-50/70 p-3 text-xs leading-relaxed text-slate-700">
@@ -641,9 +643,10 @@ export function UserLiveRoomClient({
       {activeQuestion ? (
         <Card>
           <CardContent className="p-5 sm:p-6 space-y-5">
-            <p className="whitespace-pre-line text-base font-semibold leading-relaxed text-slate-900 sm:text-lg">
-              {activeQuestion.question_text}
-            </p>
+            <QuestionTextRenderer
+              text={activeQuestion.question_text}
+              className="text-base font-semibold leading-relaxed text-slate-900 sm:text-lg"
+            />
 
             {activeQuestion.image_url && (
               <div>
