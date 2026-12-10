@@ -10,6 +10,7 @@ import {
   RotateCcw,
   XCircle,
 } from "lucide-react";
+import { QuestionTextRenderer } from "@/components/QuestionTextRenderer";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -351,9 +352,10 @@ export function ExamResultClient({
                   )}
                 </div>
 
-                <p className="whitespace-pre-line text-sm font-medium leading-relaxed text-slate-900">
-                  {q.question_text}
-                </p>
+                <QuestionTextRenderer
+                  text={q.question_text}
+                  className="text-sm font-medium leading-relaxed text-slate-900"
+                />
 
                 {q.image_url && (
                   // eslint-disable-next-line @next/next/no-img-element
