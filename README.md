@@ -1,65 +1,55 @@
-# Simulasi CPNS — Platform Latihan & Tryout CAT
+# Simulasi CPNS — Cloud-Native CAT Tryout & Live Quiz Platform
 
-Aplikasi web latihan soal dan simulasi Computer Assisted Test (CAT) untuk persiapan seleksi CPNS / ASN 2026. Dibangun untuk kebutuhan belajar mandiri dan tryout bersama secara gratis dengan sistem penilaian standar SKD CAT BKN mengacu pada **KepmenPANRB Nomor 674 Tahun 2026**.
+[![DevSecOps CI & Container Build](https://github.com/helloaziz/Simulasi-CPNS/actions/workflows/ci.yml/badge.svg)](https://github.com/helloaziz/Simulasi-CPNS/actions/workflows/ci.yml)
+[![Live Production](https://img.shields.io/badge/Live_App-cpns.hiaziz.com-1D63EC?style=flat)](https://cpns.hiaziz.com)
+[![System Status](https://img.shields.io/badge/System_Status-%2Fstatus-10B981?style=flat)](https://cpns.hiaziz.com/status)
+[![FinOps Cost](https://img.shields.io/badge/Monthly_Infra_Cost-%240%2Fmo-0F172A?style=flat)](#finops--zero-cost-capacity-engineering)
 
-- **Production URL:** [https://cpns.hiaziz.com](https://cpns.hiaziz.com)
+A production full-stack **Computer Assisted Test (CAT)** simulation and **real-time multiplayer quiz** platform built for Indonesian civil service exam candidates (**SKD CPNS 2026**), engineered with **Site Reliability Engineering (SRE)** principles, **SLI/SLO error-budget tracking**, **DevSecOps CI/CD**, and **$0/month FinOps architecture**.
 
-## Fitur Utama
+- **Production App:** [https://cpns.hiaziz.com](https://cpns.hiaziz.com)
+- **Live SRE Status & SLO Dashboard:** [https://cpns.hiaziz.com/status](https://cpns.hiaziz.com/status)
+- **Synthetic Health Probe:** [https://cpns.hiaziz.com/api/health](https://cpns.hiaziz.com/api/health)
 
-- **Penilaian Standar SKD CAT BKN (KepmenPANRB No. 674 Tahun 2026):**
-  - **TWK:** 30 soal (+5 benar, 0 salah/kosong, Nilai Ambang Batas umum **65**) — mencakup Nasionalisme, Integritas, Bela Negara, Empat Konsensus Kebangsaan, dan Bahasa Indonesia.
-  - **TIU:** 35 soal (+5 benar, 0 salah/kosong, Nilai Ambang Batas umum **80**) — mencakup Kemampuan Verbal (Silogisme, Penalaran Induktif, Analitis), Kemampuan Numerik (Berhitung, Deret Angka, Perbandingan Kuantitatif, Soal Cerita), dan Kemampuan Figural (Serial, Analogi, Penalaran Matriks).
-  - **TKP:** 45 soal (bobot bertingkat 1–5 poin per opsi, 0 tidak menjawab, Nilai Ambang Batas umum **166**) — mencakup Pelayanan Publik, Jejaring Kerja, Sosial Budaya, Adaptasi TIK, Profesionalisme, dan Anti Radikalisme.
-  - Total **110 soal**, skor maksimal **550**, durasi pengerjaan **100 menit** (atau 130 menit khusus disabilitas sensorik netra).
-- **Mode Simulasi & Latihan:** Mendukung mode *Simulasi* (timer hitung mundur, navigasi nomor, tanda ragu-ragu, pembahasan di akhir) serta mode *Latihan* (pembahasan dan rincian poin langsung per nomor soal).
-- **Live Quiz (Real-Time):** Sesi kuis serentak menggunakan kode room dengan papan peringkat skor langsung.
-- **Dashboard Admin & Manajemen Soal:** Kelola paket soal, tambah soal satuan (teks & gambar), atau import massal melalui template Excel (`.xlsx`) dan CSV (`.csv`) yang mendukung kolom `subtes` dan bobot `skor_a`–`skor_e`.
-- **Generator Otomatis Soal Gambar TIU Figural:** Skrip Python lokal (`scripts/generate_figural_pack.py`) untuk menghasilkan ilustrasi PNG resolusi tinggi dan file Excel siap import untuk tipe Serial, Analogi, dan Penalaran Matriks.
-- **Riwayat & Evaluasi Nilai:** Pencatatan otomatis riwayat pengerjaan, rincian skor per subtes, dan status kelulusan ambang batas pada halaman profil.
+## System Architecture
 
-## Tech Stack
-
-- **Framework:** Next.js 16 (App Router, TypeScript, Tailwind CSS)
-- **Backend & Database:** Supabase (PostgreSQL, Auth, Storage, Row Level Security)
-- **Hosting & CI/CD:** Vercel + GitHub Actions (auto-deploy & database keep-alive)
-
-## Setup & Deployment
-
-1. Salin file environment dan isi kredensial Supabase Anda:
-   ```bash
-   cp .env.example .env.local
-   ```
-   Variabel yang dibutuhkan:
-   - `NEXT_PUBLIC_SUPABASE_URL`
-   - `NEXT_PUBLIC_SUPABASE_ANON_KEY`
-   - `SUPABASE_SERVICE_ROLE_KEY`
-   - `NEXT_PUBLIC_APP_URL`
-
-2. Install dependensi dan jalankan server development:
-   ```bash
-   npm install
-   npm run dev
-   ```
-
-3. Jalankan migrasi SQL di **Supabase SQL Editor** secara berurutan:
-   - `supabase/migrations/001_initial_schema.sql`
-   - `supabase/migrations/002_grant_api_access.sql`
-   - `supabase/migrations/003_skd_bkn_scoring.sql`
-
-4. Konfigurasi autentikasi, storage, & admin di Supabase:
-   - Buka **Authentication → Sign In / Providers** lalu nonaktifkan **Confirm email** agar peserta baru dapat langsung masuk setelah registrasi.
-   - Buat bucket publik bernama `question-images` di **Storage** untuk menampung gambar soal TIU Figural.
-   - Ubah akun pertama menjadi admin melalui **SQL Editor**:
-     ```sql
-     UPDATE public.profiles SET role = 'admin' WHERE email = 'emailanda@domain.com';
-     ```
-
-## Generate Paket Soal Gambar TIU Figural
-
-Untuk membuat set soal gambar TIU Figural (Serial, Analogi, dan Penalaran Matriks) beserta file `.xlsx` sesuai format `Template SKD`:
-
-```bash
-python3 scripts/generate_figural_pack.py --paket 1
+```mermaid
+flowchart LR
+    User["Candidate / Admin Browser"] -->|"HTTPS + HSTS"| Edge["Vercel Edge & Serverless Runtime"]
+    Probe["Synthetic Monitor\n(Grafana Cloud / UptimeRobot Free)"] -->|"GET /api/health"| Edge
+    Edge -->|"RLS Auth + Pooled Queries"| DB[("Supabase PostgreSQL")]
+    Edge -->|"Realtime WebSockets"| RT["Supabase Realtime (Live Quiz)"]
+    Edge -->|"Figural Assets"| Storage["Supabase Object Storage"]
+    User <-->|"Immediate Backup"| Local[("Browser LocalStorage")]
+    User -.->|"Debounced Upsert"| Edge
 ```
 
-Hasil gambar `.png` dan file `soal-figural-paket-1.xlsx` akan tersimpan di folder `generated-figural/paket-1/` untuk diunggah ke dashboard admin.
+## Service Level Objectives (SLOs) & Observability
+
+| ID | Objective | Service Level Indicator (SLI) | Target | 30-Day Budget |
+| :--- | :--- | :--- | :---: | :---: |
+| **SLO-01** | Core Platform & Exam Delivery | Non-5xx HTTP responses / total requests | **99.9%** | `43.2 min` |
+| **SLO-02** | Database & Health Probe Latency | `p95` round-trip query latency to Supabase | **99.5%** | `p95 < 400 ms` |
+| **SLO-03** | Exam Answer State Durability | Dual-write persistence (`LocalStorage` + DB) | **99.95%** | Zero data loss |
+
+- **Telemetry & Tracing:** `GET /api/health` emits `X-Request-ID` headers, structured JSON logs, and live PostgreSQL RTT latency.
+- **Engineering Docs:** [`ADR-001`](docs/adr/001-dual-layer-exam-persistence.md) · [`ADR-002`](docs/adr/002-zero-cost-observability-and-finops.md) · [`Runbook 01`](docs/runbooks/01-database-latency-and-quota.md) · [`Runbook 02`](docs/runbooks/02-high-concurrency-tryout-event.md)
+
+## FinOps & Zero-Cost Capacity Engineering
+
+- **Zero-Cost Stack:** Runs on Vercel Hobby (`$0/mo`), Supabase Free (`$0/mo`), and GitHub Actions Public (`$0/mo`) using debounced exam state mutations, `head: true` health queries, and sliding-window rate limiting.
+- **DevSecOps & Container Hardening:** Enforces PostgreSQL Row-Level Security (RLS), HTTP security headers (`HSTS`, `X-Frame-Options`, `nosniff`), non-root multi-stage Alpine `Dockerfile` (Cloud Run / Kubernetes ready), weekly Dependabot updates, and automated **Gitleaks** secret scanning on every push/PR.
+
+## Quickstart
+
+```bash
+git clone [https://github.com/helloaziz/Simulasi-CPNS.git](https://github.com/helloaziz/Simulasi-CPNS.git) && cd Simulasi-CPNS
+cp .env.example .env.local
+npm ci && npm run dev
+# Or run via Docker: docker compose up --build -d
+```
+
+## Author
+
+**Muhammad Alwi Abdul Aziz** — Site Reliability Engineer | Cloud Engineer  
+GitHub: [@helloaziz](https://github.com/helloaziz) · LinkedIn: [in/helloaziz](https://www.linkedin.com/in/helloaziz/)
