@@ -1,6 +1,6 @@
 # Simulasi CPNS — Cloud-Native CAT Tryout & Live Quiz Platform
 
-[![DevSecOps CI & Container Build](https://github.com/helloaziz/Simulasi-CPNS/actions/workflows/ci.yml/badge.svg)](https://github.com/helloaziz/Simulasi-CPNS/actions/workflows/ci.yml)
+[![DevSecOps CI & Container Build](https://github.com/helloaziz/Simulasi-CPNS/actions/workflows/ci.yml/badge.svg)](https://github.com/helloaziz/Simulasi-CPNS/actions/workflows/ci.yml) [![Better Stack Badge](https://incidents.betterstack.com/status-badges/v1/monitor/37vos.svg)](https://incidents.betterstack.com/?utm_source=status_badge)
 [![Live Production](https://img.shields.io/badge/Live_App-cpns.hiaziz.com-1D63EC?style=flat)](https://cpns.hiaziz.com)
 [![System Status](https://img.shields.io/badge/System_Status-%2Fstatus-10B981?style=flat)](https://cpns.hiaziz.com/status)
 [![FinOps Cost](https://img.shields.io/badge/Monthly_Infra_Cost-%240%2Fmo-0F172A?style=flat)](#finops--zero-cost-capacity-engineering)
