@@ -1,0 +1,12 @@
+.git
+.github
+.gitignore
+.venv
+node_modules
+.next
+out
+.env
+.env.*
+!.env.example
+generated-figural
+*.log
