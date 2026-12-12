@@ -16,7 +16,7 @@ A production full-stack **Computer Assisted Test (CAT)** simulation and **real-t
 ```mermaid
 flowchart LR
     User["Candidate / Admin Browser"] -->|"HTTPS + HSTS"| Edge["Vercel Edge & Serverless Runtime"]
-    Probe["Synthetic Monitor\n(Grafana Cloud / UptimeRobot Free)"] -->|"GET /api/health"| Edge
+    Probe["Synthetic Monitor\n(Better Stack Uptime)"] -->|"GET /api/health"| Edge
     Edge -->|"RLS Auth + Pooled Queries"| DB[("Supabase PostgreSQL")]
     Edge -->|"Realtime WebSockets"| RT["Supabase Realtime (Live Quiz)"]
     Edge -->|"Figural Assets"| Storage["Supabase Object Storage"]
@@ -53,3 +53,7 @@ npm ci && npm run dev
 
 **Muhammad Alwi Abdul Aziz** — Site Reliability Engineer | Cloud Engineer  
 GitHub: [@helloaziz](https://github.com/helloaziz) · LinkedIn: [in/helloaziz](https://www.linkedin.com/in/helloaziz/)
+
+## Operations & Incident Runbook
+
+Prosedur triase insiden, mitigasi cold start Supabase, dan rotasi secret tersedia di [docs/RUNBOOK.md](docs/RUNBOOK.md).
