@@ -2,6 +2,7 @@ import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
 export async function proxy(request: NextRequest) {
+  const requestId = request.headers.get("x-request-id") || crypto.randomUUID();
   const pathname = request.nextUrl.pathname;
   const isAuthRoute = pathname === "/login" || pathname === "/register";
   const isUserProtected = pathname.startsWith("/dashboard");
@@ -9,7 +10,9 @@ export async function proxy(request: NextRequest) {
 
   // Halaman publik selain /login & /register tidak perlu pengecekan proxy
   if (!isAuthRoute && !isUserProtected && !isAdminProtected) {
-    return NextResponse.next();
+    const res = NextResponse.next();
+    res.headers.set("X-Request-ID", requestId);
+    return res;
   }
 
   const hasSupabaseCookie = request.cookies
@@ -24,7 +27,9 @@ export async function proxy(request: NextRequest) {
       loginUrl.searchParams.set("next", pathname);
       return NextResponse.redirect(loginUrl);
     }
-    return NextResponse.next();
+    const res = NextResponse.next();
+    res.headers.set("X-Request-ID", requestId);
+    return res;
   }
 
   let supabaseResponse = NextResponse.next({
@@ -35,7 +40,8 @@ export async function proxy(request: NextRequest) {
   const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 
   if (!url || !anonKey) {
-    return supabaseResponse;
+    supabaseResponse.headers.set("X-Request-ID", requestId);
+  return supabaseResponse;
   }
 
   const supabase = createServerClient(url, anonKey, {
@@ -87,6 +93,7 @@ export async function proxy(request: NextRequest) {
     return NextResponse.redirect(targetUrl);
   }
 
+  supabaseResponse.headers.set("X-Request-ID", requestId);
   return supabaseResponse;
 }
 

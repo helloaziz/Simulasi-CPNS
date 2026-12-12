@@ -1,0 +1,60 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: simulasi-cpns-web
+  labels:
+    app: simulasi-cpns
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: simulasi-cpns
+  template:
+    metadata:
+      labels:
+        app: simulasi-cpns
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1001
+      containers:
+        - name: web
+          image: ghcr.io/helloaziz/simulasi-cpns:latest
+          ports:
+            - containerPort: 3000
+          envFrom:
+            - secretRef:
+                name: simulasi-cpns-secrets
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+            limits:
+              cpu: 500m
+              memory: 512Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+          readinessProbe:
+            httpGet:
+              path: /api/health
+              port: 3000
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /api/health
+              port: 3000
+            initialDelaySeconds: 15
+            periodSeconds: 30
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: simulasi-cpns-web
+spec:
+  type: ClusterIP
+  selector:
+    app: simulasi-cpns
+  ports:
+    - port: 80
+      targetPort: 3000
