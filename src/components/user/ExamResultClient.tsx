@@ -15,6 +15,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { formatDateTimeID } from "@/lib/utils";
+import { SkdSkbCalculatorCard, SkdTkpDistributionCard } from "@/components/user/SkdAnalysisPanels";
 import type {
   ExamAttempt,
   OptionKey,
@@ -212,6 +213,19 @@ export function ExamResultClient({
           </div>
         )}
       </Card>
+
+      {isSkd && (
+        <>
+          <SkdTkpDistributionCard
+            questions={questions}
+            answersMap={answersMap}
+          />
+          <SkdSkbCalculatorCard
+            skdScore={Number(attempt.score)}
+            skdMax={detail?.max_score ?? 550}
+          />
+        </>
+      )}
 
       {/* Filter Tabs */}
       <div className="flex flex-wrap items-center justify-between gap-3">
