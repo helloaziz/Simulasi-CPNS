@@ -33,6 +33,7 @@ export interface Question {
   id: string;
   package_id: string;
   subtest: SubtestType;
+  topic?: string | null;
   order_num: number;
   question_text: string;
   image_url: string | null;

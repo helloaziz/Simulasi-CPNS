@@ -17,6 +17,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { formatDateTimeID } from "@/lib/utils";
 import { SkdSkbCalculatorCard, SkdTkpDistributionCard } from "@/components/user/SkdAnalysisPanels";
 import { ExamTimeAnalysisCard, ShareableResultCard } from "@/components/user/ExamResultExtras";
+import { SkdTopicBreakdownCard } from "@/components/user/SkdTopicBreakdownCard";
 import type {
   ExamAttempt,
   OptionKey,
@@ -226,6 +227,10 @@ export function ExamResultClient({
       {isSkd && (
         <>
           <SkdTkpDistributionCard
+            questions={questions}
+            answersMap={answersMap}
+          />
+          <SkdTopicBreakdownCard
             questions={questions}
             answersMap={answersMap}
           />
