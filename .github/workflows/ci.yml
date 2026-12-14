@@ -41,6 +41,8 @@ jobs:
         continue-on-error: true
       - run: npx tsc --noEmit
       - run: npm test
+      - name: Validate question bank schema (Python)
+        run: python3 scripts/validate_question_bank.py --self-test --scan-default
       - name: Verify Next.js production build
         env:
           NEXT_PUBLIC_SUPABASE_URL: https://example.supabase.co
