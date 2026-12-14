@@ -28,7 +28,16 @@ export async function GET(request: NextRequest) {
   if (url && anonKey) {
     const t0 = Date.now();
     try {
-      const supabase = createClient(url, anonKey, { auth: { persistSession: false } });
+      const supabase = createClient(url, anonKey, {
+        auth: { persistSession: false },
+        global: {
+          fetch: (input, init) =>
+            fetch(input, {
+              ...init,
+              signal: init?.signal ?? AbortSignal.timeout(3000),
+            }),
+        },
+      });
       const { count, error } = await supabase.from("packages").select("id", { count: "exact", head: true }).eq("is_published", true);
       dbLatencyMs = Date.now() - t0;
       if (error) {

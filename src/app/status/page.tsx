@@ -20,7 +20,16 @@ async function runLiveProbe() {
   }
   const t0 = Date.now();
   try {
-    const supabase = createClient(url, anonKey, { auth: { persistSession: false } });
+    const supabase = createClient(url, anonKey, {
+      auth: { persistSession: false },
+      global: {
+        fetch: (input, init) =>
+          fetch(input, {
+            ...init,
+            signal: init?.signal ?? AbortSignal.timeout(3000),
+          }),
+      },
+    });
     const { count, error } = await supabase.from("packages").select("id", { count: "exact", head: true }).eq("is_published", true);
     const dbLatencyMs = Date.now() - t0;
     if (error) return { dbStatus: "down" as const, dbLatencyMs, publishedPackages: 0, checkedAt: new Date().toISOString() };
