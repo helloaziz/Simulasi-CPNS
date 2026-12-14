@@ -17,6 +17,62 @@ function asTrimmedString(value: unknown, maxLen: number): string | null {
   return trimmed ? trimmed.slice(0, maxLen) : null;
 }
 
+async function forwardToBetterStack(payload: {
+  requestId: string;
+  event: string;
+  message: string;
+  digest: string | null;
+  route: string;
+  stack: string | null;
+}): Promise<boolean> {
+  const dsn = process.env.BETTERSTACK_ERROR_DSN?.trim();
+  if (!dsn) return false;
+
+  try {
+    const parsed = new URL(dsn);
+    const key = parsed.username;
+    const projectId = parsed.pathname.replace(/^\/+/, "");
+    if (!key || !projectId) return false;
+
+    const storeUrl = `${parsed.protocol}//${parsed.host}/api/${projectId}/store/`;
+    const sentryEvent = {
+      event_id: payload.requestId.replace(/-/g, "").slice(0, 32),
+      timestamp: Math.floor(Date.now() / 1000),
+      level: "error",
+      platform: "javascript",
+      environment: process.env.VERCEL_ENV || process.env.NODE_ENV || "production",
+      tags: {
+        source: "client_error_relay",
+        event: payload.event,
+        route: payload.route,
+        ...(payload.digest ? { digest: payload.digest } : {}),
+      },
+      exception: {
+        values: [
+          {
+            type: payload.event,
+            value: payload.message,
+            ...(payload.stack ? { stacktrace: { frames: [{ filename: payload.route, function: payload.stack.slice(0, 500) }] } } : {}),
+          },
+        ],
+      },
+    };
+
+    const res = await fetch(storeUrl, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "X-Sentry-Auth": `Sentry sentry_version=7, sentry_key=${key}, sentry_client=simulasi-cpns/1.0`,
+      },
+      body: JSON.stringify(sentryEvent),
+      signal: AbortSignal.timeout(3000),
+    });
+    return res.ok;
+  } catch {
+    return false;
+  }
+}
+
 export async function POST(request: NextRequest) {
   const requestId = request.headers.get("x-request-id") || crypto.randomUUID();
   const clientIp =
@@ -65,8 +121,17 @@ export async function POST(request: NextRequest) {
     },
   });
 
+  const forwarded = await forwardToBetterStack({
+    requestId,
+    event,
+    message,
+    digest,
+    route,
+    stack,
+  });
+
   return NextResponse.json(
-    { ok: true, request_id: requestId },
+    { ok: true, request_id: requestId, forwarded },
     {
       status: 202,
       headers: { "Cache-Control": "no-store", "X-Request-ID": requestId },
