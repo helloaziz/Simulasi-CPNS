@@ -26,13 +26,39 @@ async function forwardToBetterStack(payload: {
   stack: string | null;
 }): Promise<boolean> {
   const dsn = process.env.BETTERSTACK_ERROR_DSN?.trim();
-  if (!dsn) return false;
+  if (!dsn) {
+    logStructured({
+      level: "warn",
+      event: "betterstack_forward_failed",
+      requestId: payload.requestId,
+      route: payload.route,
+      status: 0,
+      meta: { reason: "missing_dsn" },
+    });
+    return false;
+  }
 
+  let key = "";
   try {
     const parsed = new URL(dsn);
-    const key = parsed.username;
+    key = parsed.username;
     const projectId = parsed.pathname.replace(/^\/+/, "");
-    if (!key || !projectId) return false;
+    if (!key || !projectId) {
+      logStructured({
+        level: "warn",
+        event: "betterstack_forward_failed",
+        requestId: payload.requestId,
+        route: payload.route,
+        status: 0,
+        meta: {
+          reason: "invalid_dsn_parts",
+          host: parsed.host,
+          has_key: Boolean(key),
+          has_project_id: Boolean(projectId),
+        },
+      });
+      return false;
+    }
 
     const envelopeUrl = `${parsed.protocol}//${parsed.host}/api/${projectId}/envelope/`;
     const nowTs = Math.floor(Date.now() / 1000);
@@ -105,8 +131,42 @@ async function forwardToBetterStack(payload: {
       body: envelopeBody,
       signal: AbortSignal.timeout(3000),
     });
-    return res.ok;
-  } catch {
+    if (!res.ok) {
+      const bodyPreview = (await res.text().catch(() => "")).slice(0, 200);
+      logStructured({
+        level: "warn",
+        event: "betterstack_forward_failed",
+        requestId: payload.requestId,
+        route: payload.route,
+        status: res.status,
+        meta: {
+          reason: "http_error",
+          host: parsed.host,
+          project_id: projectId,
+          body_preview: bodyPreview,
+        },
+      });
+      return false;
+    }
+    return true;
+  } catch (err) {
+    const rawMsg = err instanceof Error ? err.message : String(err);
+    const safeMsg = rawMsg
+      .replaceAll(dsn, "[REDACTED_DSN]")
+      .replaceAll(key || "\u0000", "[REDACTED_KEY]")
+      .slice(0, 200);
+    logStructured({
+      level: "warn",
+      event: "betterstack_forward_failed",
+      requestId: payload.requestId,
+      route: payload.route,
+      status: 0,
+      meta: {
+        reason: "exception",
+        error_name: err instanceof Error ? err.name : "UnknownError",
+        error_message: safeMsg,
+      },
+    });
     return false;
   }
 }
