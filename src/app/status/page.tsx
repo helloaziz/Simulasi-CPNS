@@ -125,9 +125,9 @@ export default async function SystemStatusPage() {
                   <th className="px-4 py-3 font-semibold">ID</th>
                   <th className="px-4 py-3 font-semibold">Objective</th>
                   <th className="px-4 py-3 font-semibold">SLI Definition</th>
-                  <th className="px-4 py-3 text-right font-semibold">Target</th>
-                  <th className="px-4 py-3 text-right font-semibold">Actual (30d)</th>
-                  <th className="px-4 py-3 text-right font-semibold">30d Budget</th>
+                  <th className="whitespace-nowrap px-4 py-3 text-right font-semibold">Target</th>
+                  <th className="whitespace-nowrap px-4 py-3 text-right font-semibold">Actual (30d)</th>
+                  <th className="whitespace-nowrap px-4 py-3 text-right font-semibold">30d Budget</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#24324D] text-slate-300">
@@ -138,11 +138,11 @@ export default async function SystemStatusPage() {
                   const meetsTarget = isAvail && sla ? sla.availabilityPercent >= slo.targetPercent : true;
                   return (
                     <tr key={slo.id} className="hover:bg-[#19243B]/60">
-                      <td className="px-4 py-3 font-mono text-xs text-sky-300">{slo.id}</td>
+                      <td className="whitespace-nowrap px-4 py-3 font-mono text-xs text-sky-300">{slo.id}</td>
                       <td className="px-4 py-3 font-medium text-slate-100">{slo.name}</td>
                       <td className="px-4 py-3 text-slate-400">{slo.sliMetric}</td>
-                      <td className="px-4 py-3 text-right font-mono font-semibold text-emerald-300">{slo.targetPercent}%</td>
-                      <td className="px-4 py-3 text-right font-mono text-xs">
+                      <td className="whitespace-nowrap px-4 py-3 text-right font-mono font-semibold text-emerald-300">{slo.targetPercent}%</td>
+                      <td className="whitespace-nowrap px-4 py-3 text-right font-mono text-xs">
                         {isAvail && sla ? (
                           <span className={meetsTarget ? "text-emerald-300" : "text-red-300"}>
                             {sla.availabilityPercent.toFixed(3)}%
@@ -153,7 +153,7 @@ export default async function SystemStatusPage() {
                           <span className="text-slate-500">—</span>
                         )}
                       </td>
-                      <td className="px-4 py-3 text-right font-mono text-xs text-slate-300">
+                      <td className="whitespace-nowrap px-4 py-3 text-right font-mono text-xs text-slate-300">
                         {isAvail && sla ? (
                           <span>{(sla.totalDowntimeSeconds / 60).toFixed(1)} / {budgetMin} min</span>
                         ) : (

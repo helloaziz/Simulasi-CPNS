@@ -39,7 +39,7 @@ flowchart LR
 
 | ID | Objective | Service Level Indicator (SLI) | Target | 30-Day Budget |
 | :--- | :--- | :--- | :---: | :---: |
-| **SLO-01** | Core Platform & Exam Delivery | Non-5xx HTTP responses / total requests | **99.9%** | `43.2 min` |
+| **SLO-01** | Core Platform & Exam Delivery | Synthetic uptime checks (Better Stack /api/health) | **99.9%** | `43.2 min` |
 | **SLO-02** | Database & Health Probe Latency | `p95` round-trip query latency to Supabase | **99.5%** | `p95 < 400 ms` |
 | **SLO-03** | Exam Answer State Durability | Dual-write persistence (`LocalStorage` + DB) | **99.95%** | Zero data loss |
 

@@ -9,7 +9,7 @@ export interface SloTarget {
 }
 
 export const SLO_TARGETS: SloTarget[] = [
-  { id: "SLO-01", name: "Core Platform & Exam Delivery Availability", sliMetric: "Non-5xx HTTP responses / total requests", targetPercent: 99.9, windowDays: 30 },
+  { id: "SLO-01", name: "Core Platform & Exam Delivery Availability", sliMetric: "Synthetic uptime checks (Better Stack /api/health)", targetPercent: 99.9, windowDays: 30 },
   { id: "SLO-02", name: "Database & Health Probe Latency", sliMetric: "p95 round-trip query latency to Supabase PostgreSQL", targetPercent: 99.5, windowDays: 30 },
   { id: "SLO-03", name: "CAT Exam Answer State Durability", sliMetric: "Dual-write persistence (LocalStorage + Supabase upsert)", targetPercent: 99.95, windowDays: 30 },
 ];
