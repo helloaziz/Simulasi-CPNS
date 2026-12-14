@@ -1,5 +1,8 @@
 "use client";
 
+import { useEffect } from "react";
+import { reportClientError } from "@/lib/error-reporter";
+
 export default function GlobalError({
   error,
   reset,
@@ -7,6 +10,15 @@ export default function GlobalError({
   error: Error & { digest?: string };
   reset: () => void;
 }) {
+  useEffect(() => {
+    reportClientError({
+      event: "global_error_boundary",
+      message: error.message,
+      digest: error.digest ?? null,
+      stack: error.stack,
+    });
+  }, [error]);
+
   return (
     <html lang="id">
       <body className="flex min-h-screen items-center justify-center bg-slate-950 p-4 text-slate-100">

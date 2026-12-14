@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
+import { reportClientError } from "@/lib/error-reporter";
 
 export default function DashboardError({
   error,
@@ -10,6 +11,12 @@ export default function DashboardError({
   reset: () => void;
 }) {
   useEffect(() => {
+    reportClientError({
+      event: "dashboard_error_boundary",
+      message: error.message,
+      digest: error.digest ?? null,
+      stack: error.stack,
+    });
     console.error(
       JSON.stringify({
         timestamp: new Date().toISOString(),
