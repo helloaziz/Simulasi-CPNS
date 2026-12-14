@@ -3,6 +3,7 @@ import Link from "next/link";
 import { createClient } from "@supabase/supabase-js";
 import { Activity, ArrowUpRight, Clock, Database, Server, ShieldCheck } from "lucide-react";
 import { SLO_TARGETS, calculateErrorBudgetMinutes } from "@/lib/observability";
+import { fetchBetterStackSla } from "@/lib/betterstack";
 
 export const dynamic = "force-dynamic";
 
@@ -30,7 +31,11 @@ async function runLiveProbe() {
 }
 
 export default async function SystemStatusPage() {
-  const probe = await runLiveProbe();
+  const availSlo = SLO_TARGETS.find((s) => s.id === "SLO-01");
+  const [probe, sla] = await Promise.all([
+    runLiveProbe(),
+    fetchBetterStackSla(availSlo?.targetPercent ?? 99.9, availSlo?.windowDays ?? 30),
+  ]);
   const isHealthy = probe.dbStatus === "up";
   const isDown = probe.dbStatus === "down";
 
@@ -112,22 +117,70 @@ export default async function SystemStatusPage() {
                   <th className="px-4 py-3 font-semibold">Objective</th>
                   <th className="px-4 py-3 font-semibold">SLI Definition</th>
                   <th className="px-4 py-3 text-right font-semibold">Target</th>
+                  <th className="px-4 py-3 text-right font-semibold">Actual (30d)</th>
                   <th className="px-4 py-3 text-right font-semibold">30d Budget</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#24324D] text-slate-300">
-                {SLO_TARGETS.map((slo) => (
-                  <tr key={slo.id} className="hover:bg-[#19243B]/60">
-                    <td className="px-4 py-3 font-mono text-xs text-sky-300">{slo.id}</td>
-                    <td className="px-4 py-3 font-medium text-slate-100">{slo.name}</td>
-                    <td className="px-4 py-3 text-slate-400">{slo.sliMetric}</td>
-                    <td className="px-4 py-3 text-right font-mono font-semibold text-emerald-300">{slo.targetPercent}%</td>
-                    <td className="px-4 py-3 text-right font-mono text-xs text-slate-300">{calculateErrorBudgetMinutes(slo.targetPercent, slo.windowDays)} min</td>
-                  </tr>
-                ))}
+                {SLO_TARGETS.map((slo) => {
+                  const budgetMin = calculateErrorBudgetMinutes(slo.targetPercent, slo.windowDays);
+                  const isAvail = slo.id === "SLO-01";
+                  const isLatency = slo.id === "SLO-02";
+                  const meetsTarget = isAvail && sla ? sla.availabilityPercent >= slo.targetPercent : true;
+                  return (
+                    <tr key={slo.id} className="hover:bg-[#19243B]/60">
+                      <td className="px-4 py-3 font-mono text-xs text-sky-300">{slo.id}</td>
+                      <td className="px-4 py-3 font-medium text-slate-100">{slo.name}</td>
+                      <td className="px-4 py-3 text-slate-400">{slo.sliMetric}</td>
+                      <td className="px-4 py-3 text-right font-mono font-semibold text-emerald-300">{slo.targetPercent}%</td>
+                      <td className="px-4 py-3 text-right font-mono text-xs">
+                        {isAvail && sla ? (
+                          <span className={meetsTarget ? "text-emerald-300" : "text-red-300"}>
+                            {sla.availabilityPercent.toFixed(3)}%
+                          </span>
+                        ) : isLatency && probe.dbLatencyMs !== null ? (
+                          <span className="text-sky-300">{probe.dbLatencyMs} ms (probe)</span>
+                        ) : (
+                          <span className="text-slate-500">—</span>
+                        )}
+                      </td>
+                      <td className="px-4 py-3 text-right font-mono text-xs text-slate-300">
+                        {isAvail && sla ? (
+                          <span>{(sla.totalDowntimeSeconds / 60).toFixed(1)} / {budgetMin} min</span>
+                        ) : (
+                          <span>{budgetMin} min</span>
+                        )}
+                      </td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </div>
+          {sla ? (
+            <div className="mt-4">
+              <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-400">
+                <span>
+                  SLO-01 Error Budget terpakai:{" "}
+                  <strong className={sla.errorBudgetUsedPercent >= 100 ? "text-red-300" : "text-slate-200"}>
+                    {sla.errorBudgetUsedPercent}%
+                  </strong>{" "}
+                  ({sla.incidentCount} insiden dalam {sla.windowDays} hari terakhir via Better Stack)
+                </span>
+                <span className="font-mono text-[11px] text-slate-500">Cache ISR: 5m</span>
+              </div>
+              <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-[#19243B]">
+                <div
+                  className={`h-full rounded-full ${sla.errorBudgetUsedPercent >= 100 ? "bg-red-400" : sla.errorBudgetUsedPercent >= 70 ? "bg-amber-400" : "bg-emerald-400"}`}
+                  style={{ width: `${Math.min(100, sla.errorBudgetUsedPercent)}%` }}
+                />
+              </div>
+            </div>
+          ) : (
+            <p className="mt-3 text-xs text-slate-500">
+              Data uptime historis 30 hari dari Better Stack belum aktif (menunggu env var API di Vercel).
+            </p>
+          )}
         </section>
       </div>
     </main>
