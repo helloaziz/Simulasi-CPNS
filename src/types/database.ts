@@ -96,6 +96,11 @@ export interface ExamScoreDetail {
   total_score?: number;
   max_score?: number;
   passed_all?: boolean;
+  question_times_sec?: Record<string, number>;
+  avg_seconds_per_question?: number;
+  subtest_avg_seconds?: Partial<Record<SubtestType, number>>;
+  elapsed_seconds?: number;
+  submitted_late?: boolean;
 }
 
 export interface ExamAttempt {

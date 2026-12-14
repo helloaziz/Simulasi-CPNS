@@ -16,6 +16,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { formatDateTimeID } from "@/lib/utils";
 import { SkdSkbCalculatorCard, SkdTkpDistributionCard } from "@/components/user/SkdAnalysisPanels";
+import { ExamTimeAnalysisCard, ShareableResultCard } from "@/components/user/ExamResultExtras";
 import type {
   ExamAttempt,
   OptionKey,
@@ -213,6 +214,14 @@ export function ExamResultClient({
           </div>
         )}
       </Card>
+
+      <ShareableResultCard pkg={pkg} attempt={attempt} />
+
+      <ExamTimeAnalysisCard
+        attempt={attempt}
+        durationMinutes={pkg.duration_minutes}
+        useTimer={pkg.use_timer}
+      />
 
       {isSkd && (
         <>

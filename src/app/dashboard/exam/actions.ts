@@ -2,12 +2,7 @@
 
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
-import type {
-  ExamScoreDetail,
-  OptionKey,
-  SubtestScoreBreakdown,
-  SubtestType,
-} from "@/types/database";
+import type { ExamScoreDetail, OptionKey, SubtestScoreBreakdown, SubtestType } from "@/types/database";
 
 export async function saveExamDraftAction(input: {
   attemptId: string;
@@ -121,6 +116,7 @@ export async function checkPracticeAnswerAction(input: {
 export async function submitExamAttemptAction(input: {
   attemptId: string;
   answers: Record<string, OptionKey>;
+  questionTimesSec?: Record<string, number>;
 }): Promise<
   | { ok: true; packageId: string; attemptId: string }
   | { ok: false; error: string }
@@ -136,7 +132,7 @@ export async function submitExamAttemptAction(input: {
 
   const { data: attempt } = await supabase
     .from("exam_attempts")
-    .select("id, user_id, package_id, finished_at")
+    .select("id, user_id, package_id, started_at, finished_at")
     .eq("id", input.attemptId)
     .single();
 
@@ -298,15 +294,106 @@ export async function submitExamAttemptAction(input: {
         : 0;
   }
 
+  const nowIso = new Date().toISOString();
+  const startedMs = attempt.started_at
+    ? new Date(attempt.started_at).getTime()
+    : NaN;
+  const rawElapsedSec = Number.isFinite(startedMs)
+    ? Math.max(0, Math.round((new Date(nowIso).getTime() - startedMs) / 1000))
+    : undefined;
+
+  const { data: timerPkg } = await admin
+    .from("packages")
+    .select("use_timer, duration_minutes")
+    .eq("id", attempt.package_id)
+    .single();
+
+  const GRACE_SECONDS = 30;
+  const maxAllowedSec =
+    timerPkg?.use_timer &&
+    typeof timerPkg.duration_minutes === "number" &&
+    timerPkg.duration_minutes > 0
+      ? timerPkg.duration_minutes * 60
+      : null;
+
+  const submittedLate = Boolean(
+    maxAllowedSec !== null &&
+      rawElapsedSec !== undefined &&
+      rawElapsedSec > maxAllowedSec + GRACE_SECONDS
+  );
+  const clampedElapsedSec =
+    rawElapsedSec !== undefined && maxAllowedSec !== null
+      ? Math.min(rawElapsedSec, maxAllowedSec)
+      : rawElapsedSec;
+
+  const sanitizedTimes: Record<string, number> = {};
+  if (input.questionTimesSec && typeof input.questionTimesSec === "object") {
+    const validIds = new Set(list.map((q) => q.id));
+    for (const [qId, val] of Object.entries(input.questionTimesSec)) {
+      if (!validIds.has(qId)) continue;
+      if (typeof val === "number" && Number.isFinite(val) && val > 0) {
+        sanitizedTimes[qId] = Math.min(7200, Math.round(val));
+      }
+    }
+  }
+
+  const timeValues = Object.values(sanitizedTimes);
+  const avgSecondsPerQuestion =
+    timeValues.length > 0
+      ? Number(
+          (timeValues.reduce((a, b) => a + b, 0) / timeValues.length).toFixed(1)
+        )
+      : undefined;
+
+  const subtestTotals: Record<string, { sum: number; count: number }> = {};
+  for (const q of list) {
+    const t = sanitizedTimes[q.id];
+    if (typeof t !== "number") continue;
+    const subKey = (
+      (q as { subtest?: string | null }).subtest || "UMUM"
+    ).toUpperCase();
+    if (!subtestTotals[subKey]) {
+      subtestTotals[subKey] = { sum: 0, count: 0 };
+    }
+    subtestTotals[subKey].sum += t;
+    subtestTotals[subKey].count += 1;
+  }
+
+  const subtestAvgSeconds: Partial<Record<SubtestType, number>> = {};
+  for (const [sub, stat] of Object.entries(subtestTotals)) {
+    if (
+      stat.count > 0 &&
+      (sub === "TWK" || sub === "TIU" || sub === "TKP" || sub === "UMUM")
+    ) {
+      subtestAvgSeconds[sub] = Number((stat.sum / stat.count).toFixed(1));
+    }
+  }
+
+  const baseDetail: ExamScoreDetail = scoreDetail ?? { mode: "standard" };
+  const finalScoreDetail: ExamScoreDetail = {
+    ...baseDetail,
+    ...(Object.keys(sanitizedTimes).length > 0
+      ? {
+          question_times_sec: sanitizedTimes,
+          avg_seconds_per_question: avgSecondsPerQuestion,
+          subtest_avg_seconds: subtestAvgSeconds,
+        }
+      : {}),
+    ...(clampedElapsedSec !== undefined
+      ? { elapsed_seconds: clampedElapsedSec }
+      : {}),
+    ...(submittedLate ? { submitted_late: true } : {}),
+  };
+
   const { error: updateErr } = await admin
     .from("exam_attempts")
     .update({
       score: finalScore,
-      score_detail: scoreDetail,
+      score_detail: finalScoreDetail,
       correct_count: correctCount,
       total_questions: totalQuestions,
       answers_json: input.answers,
-      finished_at: new Date().toISOString(),
+      finished_at: nowIso,
     })
     .eq("id", attempt.id)
     .eq("user_id", user.id);

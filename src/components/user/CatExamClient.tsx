@@ -102,13 +102,52 @@ export function CatExamClient({
     return Math.max(0, Math.floor((endTime - Date.now()) / 1000));
   });
 
+  const timeStorageKey = `cat_exam_times_${attemptId}`;
+  const [navFilter, setNavFilter] = React.useState<
+    "all" | "unanswered" | "doubtful"
+  >("all");
+
   const autoSubmittedRef = React.useRef(false);
   const hydratedRef = React.useRef(false);
   const answersRef = React.useRef(answers);
+  const questionTimesMsRef = React.useRef<Record<string, number>>({});
+  const activeQuestionRef = React.useRef<{ id: string; enteredAt: number } | null>(null);
 
   React.useEffect(() => {
     answersRef.current = answers;
   }, [answers]);
+
+  React.useEffect(() => {
+    try {
+      const raw = window.localStorage.getItem(timeStorageKey);
+      if (raw) {
+        const parsed = JSON.parse(raw) as Record<string, number>;
+        if (parsed && typeof parsed === "object") {
+          questionTimesMsRef.current = parsed;
+        }
+      }
+    } catch {
+      // Abaikan jika localStorage tidak tersedia
+    }
+  }, [timeStorageKey]);
+
+  const flushActiveQuestionTime = React.useCallback(() => {
+    const active = activeQuestionRef.current;
+    if (!active) return;
+    const elapsed = Math.max(0, Date.now() - active.enteredAt);
+    activeQuestionRef.current = null;
+    if (elapsed <= 0) return;
+    const prev = questionTimesMsRef.current[active.id] ?? 0;
+    questionTimesMsRef.current[active.id] = Math.min(7200_000, prev + elapsed);
+    try {
+      window.localStorage.setItem(
+        timeStorageKey,
+        JSON.stringify(questionTimesMsRef.current)
+      );
+    } catch {
+      // Abaikan
+    }
+  }, [timeStorageKey]);
 
   // Sembunyikan tombol switch navbar selama ujian aktif & kembalikan otomatis saat selesai/keluar
   React.useEffect(() => {
@@ -215,9 +254,17 @@ export function CatExamClient({
     if (submitting) return;
     setSubmitting(true);
     try {
+      flushActiveQuestionTime();
+      const questionTimesSec: Record<string, number> = {};
+      for (const [qId, ms] of Object.entries(questionTimesMsRef.current)) {
+        const secs = Math.round(ms / 1000);
+        if (secs > 0) questionTimesSec[qId] = secs;
+      }
+
       const res = await submitExamAttemptAction({
         attemptId,
         answers: answersRef.current,
+        questionTimesSec,
       });
 
       if (!res.ok) {
@@ -228,6 +275,7 @@ export function CatExamClient({
 
       try {
         window.localStorage.removeItem(storageKey);
+        window.localStorage.removeItem(timeStorageKey);
       } catch {
         // Abaikan
       }
@@ -240,7 +288,15 @@ export function CatExamClient({
       toast.error("Gagal mengirim jawaban ujian.");
       setSubmitting(false);
     }
-  }, [attemptId, router, setExamActive, storageKey, submitting]);
+  }, [
+    attemptId,
+    flushActiveQuestionTime,
+    router,
+    setExamActive,
+    storageKey,
+    submitting,
+    timeStorageKey,
+  ]);
 
   React.useEffect(() => {
     if (!pkg.use_timer) return;
@@ -277,6 +333,95 @@ export function CatExamClient({
     });
     return map;
   }, [questions]);
+
+  const currentQuestionId = currentQuestion?.id ?? null;
+
+  // Catat durasi aktif pada tiap soal (aman saat pindah tab)
+  React.useEffect(() => {
+    if (!currentQuestionId) return;
+    activeQuestionRef.current = {
+      id: currentQuestionId,
+      enteredAt: Date.now(),
+    };
+    return () => {
+      flushActiveQuestionTime();
+    };
+  }, [currentQuestionId, flushActiveQuestionTime]);
+
+  React.useEffect(() => {
+    const onVisibility = () => {
+      if (document.visibilityState === "hidden") {
+        flushActiveQuestionTime();
+      } else if (document.visibilityState === "visible" && currentQuestionId) {
+        activeQuestionRef.current = {
+          id: currentQuestionId,
+          enteredAt: Date.now(),
+        };
+      }
+    };
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => document.removeEventListener("visibilitychange", onVisibility);
+  }, [currentQuestionId, flushActiveQuestionTime]);
+
+  // Shortcut keyboard: A-E jawab, Panah kiri/kanan pindah soal, R ragu-ragu
+  React.useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (confirmOpen || submitting || zoomImageUrl || !currentQuestion) return;
+      if (e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
+      const target = e.target as HTMLElement | null;
+      if (
+        target &&
+        (target.tagName === "INPUT" ||
+          target.tagName === "TEXTAREA" ||
+          target.tagName === "SELECT" ||
+          target.isContentEditable)
+      ) {
+        return;
+      }
+
+      const upper = e.key.toUpperCase();
+      if (
+        upper === "A" ||
+        upper === "B" ||
+        upper === "C" ||
+        upper === "D" ||
+        upper === "E"
+      ) {
+        const key: OptionKey = upper;
+        const optMap: Record<OptionKey, string | null> = {
+          A: currentQuestion.option_a,
+          B: currentQuestion.option_b,
+          C: currentQuestion.option_c,
+          D: currentQuestion.option_d,
+          E: currentQuestion.option_e,
+        };
+        if (optMap[key] !== null && optMap[key] !== "") {
+          setAnswers((prev) => ({ ...prev, [currentQuestion.id]: key }));
+        }
+        return;
+      }
+
+      if (upper === "R") {
+        setDoubtfulIds((prev) =>
+          prev.includes(currentQuestion.id)
+            ? prev.filter((id) => id !== currentQuestion.id)
+            : [...prev, currentQuestion.id]
+        );
+        return;
+      }
+
+      if (e.key === "ArrowRight") {
+        e.preventDefault();
+        setCurrentIndex((prev) => Math.min(questions.length - 1, prev + 1));
+      } else if (e.key === "ArrowLeft") {
+        e.preventDefault();
+        setCurrentIndex((prev) => Math.max(0, prev - 1));
+      }
+    };
+
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [confirmOpen, submitting, zoomImageUrl, currentQuestion, questions.length]);
 
   function selectOption(questionId: string, option: OptionKey) {
     setAnswers((prev) => ({ ...prev, [questionId]: option }));
@@ -649,11 +794,36 @@ export function CatExamClient({
                   </div>
                 )}
 
+                <div className="flex flex-wrap gap-1.5">
+                  {(
+                    [
+                      { key: "all", label: `Semua (${questions.length})` },
+                      { key: "unanswered", label: `Kosong (${unansweredCount})` },
+                      { key: "doubtful", label: `Ragu (${doubtfulIds.length})` },
+                    ] as const
+                  ).map((item) => (
+                    <button
+                      key={item.key}
+                      type="button"
+                      onClick={() => setNavFilter(item.key)}
+                      className={`rounded-md px-2 py-1 text-[11px] font-semibold transition-colors cursor-pointer ${
+                        navFilter === item.key
+                          ? "bg-[#1D63EC] text-white"
+                          : "border border-slate-200 bg-white text-slate-600 hover:bg-slate-50"
+                      }`}
+                    >
+                      {item.label}
+                    </button>
+                  ))}
+                </div>
+
                 <div className="grid grid-cols-5 gap-2 max-h-80 overflow-y-auto pr-0.5">
                   {questions.map((q, idx) => {
                     const isCurrent = idx === currentIndex;
                     const isAnswered = Boolean(answers[q.id]);
                     const isDoubt = doubtfulIds.includes(q.id);
+                    if (navFilter === "unanswered" && isAnswered) return null;
+                    if (navFilter === "doubtful" && !isDoubt) return null;
 
                     let colorClass =
                       "border-slate-200 bg-white text-slate-700 hover:bg-slate-50";
@@ -677,6 +847,14 @@ export function CatExamClient({
                       </button>
                     );
                   })}
+                  {((navFilter === "unanswered" && unansweredCount === 0) ||
+                    (navFilter === "doubtful" && doubtfulIds.length === 0)) && (
+                    <p className="col-span-5 py-4 text-center text-[11px] text-slate-400">
+                      {navFilter === "doubtful"
+                        ? "Belum ada soal ditandai ragu-ragu."
+                        : "Semua soal sudah dijawab."}
+                    </p>
+                  )}
                 </div>
 
                 <div className="space-y-1.5 border-t border-slate-100 pt-3 text-xs text-slate-600">
@@ -691,6 +869,9 @@ export function CatExamClient({
                   <div className="flex items-center gap-2">
                     <span className="h-3.5 w-3.5 rounded border border-slate-200 bg-white" />
                     <span>Belum Dijawab ({unansweredCount})</span>
+                  </div>
+                  <div className="mt-2 border-t border-slate-100 pt-2 text-[11px] text-slate-500">
+                    Pintasan: <kbd className="rounded border border-slate-200 bg-slate-50 px-1 font-mono text-[10px]">A–E</kbd> jawab · <kbd className="rounded border border-slate-200 bg-slate-50 px-1 font-mono text-[10px]">←/→</kbd> pindah · <kbd className="rounded border border-slate-200 bg-slate-50 px-1 font-mono text-[10px]">R</kbd> ragu
                   </div>
                 </div>
               </CardContent>
