@@ -15,9 +15,9 @@ test.describe("Simulasi CPNS smoke suite", () => {
     const res = await page.goto("/status", { waitUntil: "domcontentloaded" });
     expect(res?.status()).toBe(200);
     await expect(page.getByText("Simulasi CPNS — System Status")).toBeVisible();
-    await expect(page.getByText("SLO-01")).toBeVisible();
-    await expect(page.getByText("SLO-02")).toBeVisible();
-    await expect(page.getByText("SLO-03")).toBeVisible();
+    await expect(page.getByRole("cell", { name: "SLO-01", exact: true })).toBeVisible();
+    await expect(page.getByRole("cell", { name: "SLO-02", exact: true })).toBeVisible();
+    await expect(page.getByRole("cell", { name: "SLO-03", exact: true })).toBeVisible();
   });
 
   test("login page renders form inputs", async ({ page }) => {
