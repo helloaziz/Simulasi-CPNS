@@ -34,37 +34,75 @@ async function forwardToBetterStack(payload: {
     const projectId = parsed.pathname.replace(/^\/+/, "");
     if (!key || !projectId) return false;
 
-    const storeUrl = `${parsed.protocol}//${parsed.host}/api/${projectId}/store/`;
+    const envelopeUrl = `${parsed.protocol}//${parsed.host}/api/${projectId}/envelope/`;
+    const nowTs = Math.floor(Date.now() / 1000);
+    const nowIso = new Date(nowTs * 1000).toISOString();
+    const hexId = payload.requestId.replace(/-/g, "").toLowerCase();
+    const eventId = /^[0-9a-f]{32}$/.test(hexId)
+      ? hexId
+      : crypto.randomUUID().replace(/-/g, "");
+
     const sentryEvent = {
-      event_id: payload.requestId.replace(/-/g, "").slice(0, 32),
-      timestamp: Math.floor(Date.now() / 1000),
+      event_id: eventId,
+      timestamp: nowTs,
       level: "error",
       platform: "javascript",
       environment: process.env.VERCEL_ENV || process.env.NODE_ENV || "production",
+      message: payload.message,
+      logger: "simulasi-cpns",
       tags: {
         source: "client_error_relay",
         event: payload.event,
         route: payload.route,
+        request_id: payload.requestId,
         ...(payload.digest ? { digest: payload.digest } : {}),
+      },
+      extra: {
+        ...(payload.digest ? { digest: payload.digest } : {}),
+        ...(payload.stack ? { stack: payload.stack } : {}),
       },
       exception: {
         values: [
           {
             type: payload.event,
             value: payload.message,
-            ...(payload.stack ? { stacktrace: { frames: [{ filename: payload.route, function: payload.stack.slice(0, 500) }] } } : {}),
+            stacktrace: {
+              frames: [
+                {
+                  filename: payload.route,
+                  function: payload.event,
+                  lineno: 1,
+                  colno: 1,
+                  in_app: true,
+                },
+              ],
+            },
           },
         ],
       },
     };
 
-    const res = await fetch(storeUrl, {
+    const eventJson = JSON.stringify(sentryEvent);
+    const eventByteLength = new TextEncoder().encode(eventJson).byteLength;
+    const envelopeHeader = JSON.stringify({
+      event_id: eventId,
+      sent_at: nowIso,
+      dsn,
+    });
+    const itemHeader = JSON.stringify({
+      type: "event",
+      content_type: "application/json",
+      length: eventByteLength,
+    });
+    const envelopeBody = `${envelopeHeader}\n${itemHeader}\n${eventJson}\n`;
+
+    const res = await fetch(envelopeUrl, {
       method: "POST",
       headers: {
-        "Content-Type": "application/json",
+        "Content-Type": "application/x-sentry-envelope",
         "X-Sentry-Auth": `Sentry sentry_version=7, sentry_key=${key}, sentry_client=simulasi-cpns/1.0`,
       },
-      body: JSON.stringify(sentryEvent),
+      body: envelopeBody,
       signal: AbortSignal.timeout(3000),
     });
     return res.ok;
