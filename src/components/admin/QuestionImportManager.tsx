@@ -39,6 +39,7 @@ interface ParsedRow {
   option_scores: Partial<Record<OptionKey, number>> | null;
   explanation: string;
   image_url: string | null;
+  topic: string | null;
   errors: string[];
 }
 
@@ -137,6 +138,14 @@ function mapRawRow(
   const image_url_raw =
     normalized["image_url"] || normalized["gambar"] || "";
   const image_url = image_url_raw ? image_url_raw : null;
+  const topic_raw = (
+    normalized["topic"] ||
+    normalized["topik"] ||
+    normalized["sub_materi"] ||
+    normalized["materi"] ||
+    ""
+  ).trim();
+  const topic = topic_raw ? topic_raw : null;
 
   const errors: string[] = [];
   if (!validSubtests.includes(subtestRaw as SubtestType) && subtestRaw !== "") {
@@ -191,6 +200,7 @@ function mapRawRow(
     option_scores,
     explanation,
     image_url,
+    topic,
     errors,
   };
 }
@@ -351,6 +361,7 @@ export function QuestionImportManager({
       const questionsToInsert = validRows.map((r, index) => ({
         package_id: pkg.id,
         subtest: r.subtest,
+        topic: r.topic,
         order_num: startingOrderNum + index,
         question_text: r.question_text,
         image_url: r.image_url,
