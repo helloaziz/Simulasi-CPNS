@@ -50,6 +50,8 @@ interface CatExamClientProps {
   initialAnswers: Record<string, OptionKey>;
 }
 
+type PressedControl = OptionKey | "R" | "PREV" | "NEXT" | null;
+
 const DARK_PREF_KEY = "cat_exam_dark_mode";
 
 function formatSeconds(totalSeconds: number): string {
@@ -80,6 +82,8 @@ export function CatExamClient({
     React.useState<Record<string, OptionKey>>(initialAnswers);
   const [doubtfulIds, setDoubtfulIds] = React.useState<string[]>([]);
   const [examDarkMode, setExamDarkMode] = React.useState<boolean>(true);
+  const [pressedControl, setPressedControl] =
+    React.useState<PressedControl>(null);
   const [revealed, setRevealed] = React.useState<
     Record<
       string,
@@ -111,7 +115,34 @@ export function CatExamClient({
   const hydratedRef = React.useRef(false);
   const answersRef = React.useRef(answers);
   const questionTimesMsRef = React.useRef<Record<string, number>>({});
-  const activeQuestionRef = React.useRef<{ id: string; enteredAt: number } | null>(null);
+  const activeQuestionRef = React.useRef<{
+    id: string;
+    enteredAt: number;
+  } | null>(null);
+  const pressTimerRef = React.useRef<ReturnType<typeof setTimeout> | null>(
+    null
+  );
+
+  const triggerKeyPress = React.useCallback(
+    (control: Exclude<PressedControl, null>) => {
+      setPressedControl(control);
+      if (pressTimerRef.current) {
+        clearTimeout(pressTimerRef.current);
+      }
+      pressTimerRef.current = setTimeout(() => {
+        setPressedControl(null);
+      }, 110);
+    },
+    []
+  );
+
+  React.useEffect(() => {
+    return () => {
+      if (pressTimerRef.current) {
+        clearTimeout(pressTimerRef.current);
+      }
+    };
+  }, []);
 
   React.useEffect(() => {
     answersRef.current = answers;
@@ -396,12 +427,14 @@ export function CatExamClient({
           E: currentQuestion.option_e,
         };
         if (optMap[key] !== null && optMap[key] !== "") {
+          triggerKeyPress(key);
           setAnswers((prev) => ({ ...prev, [currentQuestion.id]: key }));
         }
         return;
       }
 
       if (upper === "R") {
+        triggerKeyPress("R");
         setDoubtfulIds((prev) =>
           prev.includes(currentQuestion.id)
             ? prev.filter((id) => id !== currentQuestion.id)
@@ -412,16 +445,30 @@ export function CatExamClient({
 
       if (e.key === "ArrowRight") {
         e.preventDefault();
-        setCurrentIndex((prev) => Math.min(questions.length - 1, prev + 1));
+        if (currentIndex < questions.length - 1) {
+          triggerKeyPress("NEXT");
+          setCurrentIndex((prev) => Math.min(questions.length - 1, prev + 1));
+        }
       } else if (e.key === "ArrowLeft") {
         e.preventDefault();
-        setCurrentIndex((prev) => Math.max(0, prev - 1));
+        if (currentIndex > 0) {
+          triggerKeyPress("PREV");
+          setCurrentIndex((prev) => Math.max(0, prev - 1));
+        }
       }
     };
 
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [confirmOpen, submitting, zoomImageUrl, currentQuestion, questions.length]);
+  }, [
+    confirmOpen,
+    submitting,
+    zoomImageUrl,
+    currentQuestion,
+    currentIndex,
+    questions.length,
+    triggerKeyPress,
+  ]);
 
   function selectOption(questionId: string, option: OptionKey) {
     setAnswers((prev) => ({ ...prev, [questionId]: option }));
@@ -546,8 +593,9 @@ export function CatExamClient({
 
                 <button
                   type="button"
+                  data-pressed={pressedControl === "R"}
                   onClick={() => toggleDoubtful(currentQuestion.id)}
-                  className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
+                  className={`btn-tactile inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1D63EC] focus-visible:ring-offset-1 cursor-pointer ${
                     isDoubtful
                       ? "border-amber-300 bg-amber-50 text-amber-800"
                       : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50"
@@ -603,28 +651,29 @@ export function CatExamClient({
                       <button
                         key={opt.key}
                         type="button"
+                        data-pressed={pressedControl === opt.key}
                         onClick={() =>
                           selectOption(currentQuestion.id, opt.key)
                         }
-                        className={`flex w-full items-start justify-between gap-3 rounded-xl border p-3.5 text-left text-sm transition-colors cursor-pointer ${
+                        className={`option-tactile group flex w-full items-start justify-between gap-3 rounded-xl border p-3.5 text-left text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1D63EC] focus-visible:ring-offset-1 cursor-pointer ${
                           isCorrectRevealed
-                            ? "border-emerald-400 bg-emerald-50 text-emerald-950"
+                            ? "border-emerald-400 bg-emerald-50 text-emerald-950 shadow-[inset_0_-1.5px_0_0_rgba(16,185,129,0.25)] active:shadow-none"
                             : isWrongPicked
-                            ? "border-red-400 bg-red-50 text-red-950"
+                            ? "border-red-400 bg-red-50 text-red-950 shadow-[inset_0_-1.5px_0_0_rgba(239,68,68,0.25)] active:shadow-none"
                             : isPicked
-                            ? "border-[#1D63EC] bg-blue-50/80 text-[#0A2558]"
-                            : "border-slate-200 bg-white text-slate-800 hover:border-slate-300 hover:bg-slate-50"
+                            ? "border-[#1D63EC] bg-blue-50/80 text-[#0A2558] shadow-[inset_0_-1.5px_0_0_rgba(29,99,236,0.22)] active:shadow-none"
+                            : "border-slate-200 bg-white text-slate-800 shadow-[inset_0_-1.5px_0_0_rgba(15,23,42,0.06)] hover:border-slate-300 hover:bg-slate-50 active:shadow-none"
                         }`}
                       >
                         <div className="flex items-start gap-3">
                           <span
-                            className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-xs font-bold ${
+                            className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-xs font-bold transition-transform duration-150 group-active:scale-95 ${
                               isCorrectRevealed
-                                ? "bg-emerald-600 text-white"
+                                ? "scale-105 bg-emerald-600 text-white shadow-xs"
                                 : isWrongPicked
-                                ? "bg-red-600 text-white"
+                                ? "scale-105 bg-red-600 text-white shadow-xs"
                                 : isPicked
-                                ? "bg-[#1D63EC] text-white"
+                                ? "scale-105 bg-[#1D63EC] text-white shadow-xs"
                                 : "bg-slate-100 text-slate-700"
                             }`}
                           >
@@ -719,8 +768,10 @@ export function CatExamClient({
                 <Button
                   type="button"
                   variant="outline"
+                  data-pressed={pressedControl === "PREV"}
                   disabled={currentIndex === 0}
                   onClick={() => setCurrentIndex((i) => Math.max(0, i - 1))}
+                  className="data-[pressed=true]:duration-[35ms] data-[pressed=true]:translate-y-[1.5px] data-[pressed=true]:scale-[0.985] data-[pressed=true]:shadow-none"
                 >
                   <ChevronLeft className="h-4 w-4" />
                   Sebelumnya
@@ -729,11 +780,13 @@ export function CatExamClient({
                 {currentIndex < questions.length - 1 ? (
                   <Button
                     type="button"
+                    data-pressed={pressedControl === "NEXT"}
                     onClick={() =>
                       setCurrentIndex((i) =>
                         Math.min(questions.length - 1, i + 1)
                       )
                     }
+                    className="data-[pressed=true]:duration-[35ms] data-[pressed=true]:translate-y-[1.5px] data-[pressed=true]:scale-[0.985] data-[pressed=true]:shadow-none"
                   >
                     Selanjutnya
                     <ChevronRight className="h-4 w-4" />
@@ -781,7 +834,7 @@ export function CatExamClient({
                           key={sub}
                           type="button"
                           onClick={() => setCurrentIndex(startIdx)}
-                          className={`rounded-md px-2.5 py-1 text-xs font-bold transition-colors cursor-pointer ${
+                          className={`tile-tactile rounded-md px-2.5 py-1 text-xs font-bold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1D63EC] cursor-pointer ${
                             active
                               ? "bg-[#0A2558] text-white"
                               : "border border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100"
@@ -806,7 +859,7 @@ export function CatExamClient({
                       key={item.key}
                       type="button"
                       onClick={() => setNavFilter(item.key)}
-                      className={`rounded-md px-2 py-1 text-[11px] font-semibold transition-colors cursor-pointer ${
+                      className={`tile-tactile rounded-md px-2 py-1 text-[11px] font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1D63EC] cursor-pointer ${
                         navFilter === item.key
                           ? "bg-[#1D63EC] text-white"
                           : "border border-slate-200 bg-white text-slate-600 hover:bg-slate-50"
@@ -826,12 +879,13 @@ export function CatExamClient({
                     if (navFilter === "doubtful" && !isDoubt) return null;
 
                     let colorClass =
-                      "border-slate-200 bg-white text-slate-700 hover:bg-slate-50";
+                      "border-slate-200 bg-white text-slate-700 shadow-[inset_0_-1.5px_0_0_rgba(15,23,42,0.06)] hover:bg-slate-50 active:shadow-none";
                     if (isDoubt) {
                       colorClass =
-                        "border-amber-300 bg-amber-100 text-amber-900";
+                        "border-amber-300 bg-amber-100 text-amber-900 shadow-[inset_0_-1.5px_0_0_rgba(180,83,9,0.18)] active:shadow-none";
                     } else if (isAnswered) {
-                      colorClass = "border-[#1D63EC] bg-[#1D63EC] text-white";
+                      colorClass =
+                        "border-[#1D63EC] bg-[#1D63EC] text-white shadow-[inset_0_-1.5px_0_0_rgba(0,0,0,0.2)] active:shadow-none";
                     }
 
                     return (
@@ -839,7 +893,7 @@ export function CatExamClient({
                         key={q.id}
                         type="button"
                         onClick={() => setCurrentIndex(idx)}
-                        className={`tabular-nums font-mono h-10 rounded-lg border text-xs font-bold transition-all cursor-pointer ${colorClass} ${
+                        className={`tile-tactile tabular-nums font-mono h-10 rounded-lg border text-xs font-bold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1D63EC] cursor-pointer ${colorClass} ${
                           isCurrent ? "ring-2 ring-[#0A2558] ring-offset-1" : ""
                         }`}
                       >
