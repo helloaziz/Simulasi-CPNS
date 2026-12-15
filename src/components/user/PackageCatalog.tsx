@@ -90,10 +90,10 @@ export function PackageCatalog({
               key={item.key}
               type="button"
               onClick={() => setTab(item.key)}
-              className={`rounded-lg px-3.5 py-2 text-xs font-semibold transition-colors cursor-pointer ${
+              className={`rounded-full px-4 py-1.5 text-xs font-semibold transition-all duration-200 ease-[cubic-bezier(0.25,0.1,0.25,1)] active:scale-[0.97] cursor-pointer ${
                 tab === item.key
-                  ? "bg-[#1D63EC] text-white"
-                  : "border border-slate-200 bg-white text-slate-600 hover:bg-slate-50"
+                  ? "bg-[#1D63EC] text-white shadow-[0_2px_10px_rgba(29,99,236,0.22)]"
+                  : "border border-slate-200 bg-white text-slate-600 hover:border-slate-300 hover:bg-slate-50 hover:text-[#0F172A]"
               }`}
             >
               {item.label} ({item.count})
@@ -103,7 +103,7 @@ export function PackageCatalog({
 
         <div className="flex flex-col gap-2 sm:flex-row">
           <div className="relative sm:w-64">
-            <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+            <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
             <Input
               placeholder="Cari paket soal..."
               value={search}
@@ -145,7 +145,7 @@ export function PackageCatalog({
           {filtered.map((pkg) => (
             <Card
               key={pkg.id}
-              className="flex flex-col justify-between transition-colors hover:border-blue-200"
+              className="flex flex-col justify-between transition-all duration-200 ease-[cubic-bezier(0.25,0.1,0.25,1)] hover:-translate-y-0.5 hover:border-blue-200 hover:shadow-[0_10px_28px_rgba(15,23,42,0.06)]"
             >
               <CardContent className="flex flex-1 flex-col justify-between p-5">
                 <div>
@@ -184,7 +184,7 @@ export function PackageCatalog({
                   <p className="mt-3 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
                     {pkg.category}
                   </p>
-                  <h3 className="mt-0.5 text-lg font-bold text-[#0A2558]">
+                  <h3 className="mt-0.5 text-lg font-bold tracking-[-0.015em] text-[#0A2558]">
                     {pkg.title}
                   </h3>
                   <p className="mt-1.5 line-clamp-2 text-sm text-slate-600">
