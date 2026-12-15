@@ -72,7 +72,7 @@ export function AdminSidebar({
       <div className="space-y-6">
         <div className="flex items-center justify-between px-1">
           <BrandLogo href="/admin/dashboard" showTagline={false} />
-          <Badge variant="navy" className="text-[10px] px-2">
+          <Badge variant="navy" className="rounded-full text-[10px] px-2.5">
             Admin
           </Badge>
         </div>
@@ -90,10 +90,10 @@ export function AdminSidebar({
                 href={item.href}
                 onClick={() => setMobileOpen(false)}
                 className={cn(
-                  "flex items-center justify-between rounded-lg px-3 py-2.5 text-sm font-medium transition-colors",
+                  "flex items-center justify-between rounded-xl px-3.5 py-2.5 text-[13px] tracking-[-0.01em] transition-all duration-200 ease-[cubic-bezier(0.25,0.1,0.25,1)] active:scale-[0.98]",
                   isActive
                     ? "bg-blue-50 text-[#1D63EC] font-semibold"
-                    : "text-slate-600 hover:bg-slate-50 hover:text-[#0A2558]"
+                    : "font-medium text-slate-600 hover:bg-slate-50 hover:text-[#0A2558]"
                 )}
               >
                 <span className="flex items-center gap-2.5">
@@ -123,13 +123,13 @@ export function AdminSidebar({
 
         <Link
           href="/dashboard"
-          className="flex items-center justify-between rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+          className="flex items-center justify-between rounded-xl border border-slate-200 px-3.5 py-2 text-xs font-semibold text-slate-700 transition-all duration-200 ease-[cubic-bezier(0.25,0.1,0.25,1)] hover:bg-slate-50 active:scale-[0.98]"
         >
           <span>Tampilan User</span>
           <ExternalLink className="h-3.5 w-3.5" />
         </Link>
 
-        <LogoutButton className="w-full justify-center" />
+        <LogoutButton className="w-full justify-center rounded-xl" />
       </div>
     </div>
   );
@@ -137,20 +137,20 @@ export function AdminSidebar({
   return (
     <>
       {/* Mobile Top Bar */}
-      <div className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-slate-200 bg-white px-4 lg:hidden">
+      <div className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-slate-200 bg-white/85 px-4 backdrop-blur-xl lg:hidden">
         <BrandLogo href="/admin/dashboard" showTagline={false} />
         <div className="flex items-center gap-2">
           <ThemeToggleButton variant="compact" />
           <button
             type="button"
             onClick={() => setMobileOpen((prev) => !prev)}
-            className="rounded-lg border border-slate-200 p-2 text-slate-700 cursor-pointer"
+            className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-slate-200 text-slate-700 transition-colors hover:bg-slate-50 cursor-pointer"
             aria-label="Toggle menu admin"
           >
             {mobileOpen ? (
-              <X className="h-5 w-5" />
+              <X className="h-4 w-4" />
             ) : (
-              <Menu className="h-5 w-5" />
+              <Menu className="h-4 w-4" />
             )}
           </button>
         </div>
@@ -160,7 +160,7 @@ export function AdminSidebar({
       {mobileOpen && (
         <div className="fixed inset-0 z-40 flex lg:hidden">
           <div
-            className="fixed inset-0 bg-slate-900/40"
+            className="animate-dialog-backdrop fixed inset-0 bg-slate-900/40 backdrop-blur-xs"
             onClick={() => setMobileOpen(false)}
           />
           <div className="relative z-10 w-64 max-w-[80vw] h-full">
