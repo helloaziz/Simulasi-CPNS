@@ -33,7 +33,7 @@ export function LandingNavbar({
 
     const updateOnScroll = () => {
       rafId = 0;
-      setScrolled(window.scrollY > 10);
+      setScrolled(window.scrollY > 8);
 
       const nearBottom =
         window.innerHeight + window.scrollY >=
@@ -88,15 +88,15 @@ export function LandingNavbar({
     <>
       <header
         className={cn(
-          "fixed top-0 inset-x-0 z-40 border-b border-slate-200/80 bg-white/95 backdrop-blur-md transition-shadow duration-200",
-          scrolled && "shadow-[0_4px_20px_rgba(15,23,42,0.06)]"
+          "apple-glass fixed top-0 inset-x-0 z-40 transition-all duration-300 ease-[cubic-bezier(0.25,0.1,0.25,1)]",
+          scrolled && "bg-white/85 shadow-[0_1px_12px_rgba(15,23,42,0.04)]"
         )}
       >
-        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:px-6">
+        <div className="mx-auto flex h-14 max-w-6xl items-center justify-between px-4 sm:px-6">
           <BrandLogo showTagline={false} />
 
           {/* Desktop Nav */}
-          <nav className="hidden md:flex items-center gap-1">
+          <nav className="hidden md:flex items-center gap-6">
             {NAV_LINKS.map((item) => {
               const isActive = activeId === item.href;
               return (
@@ -105,10 +105,10 @@ export function LandingNavbar({
                   href={item.href}
                   onClick={(e) => handleAnchorClick(e, item.href)}
                   className={cn(
-                    "rounded-lg px-3.5 py-2 text-sm font-medium transition-all duration-200",
+                    "text-[13px] tracking-[-0.01em] transition-colors duration-200",
                     isActive
-                      ? "bg-blue-50 text-[#1D63EC] font-semibold"
-                      : "text-slate-600 hover:bg-blue-50/70 hover:text-[#1D63EC]"
+                      ? "font-semibold text-[#0F172A]"
+                      : "font-medium text-slate-500 hover:text-[#0F172A]"
                   )}
                 >
                   {item.label}
@@ -118,24 +118,24 @@ export function LandingNavbar({
           </nav>
 
           {/* Desktop Actions */}
-          <div className="hidden md:flex items-center gap-2.5">
+          <div className="hidden md:flex items-center gap-2">
             {isLoggedIn ? (
               <Link href={dashboardHref}>
                 <Button
                   size="sm"
-                  className="h-10 rounded-xl px-5 shadow-[0_8px_20px_rgba(29,99,236,0.26)] hover:shadow-[0_10px_24px_rgba(29,99,236,0.34)]"
+                  className="h-8 rounded-full px-4 text-xs font-semibold shadow-none"
                 >
                   Buka Dashboard
-                  <ArrowRight className="h-4 w-4" />
+                  <ArrowRight className="h-3.5 w-3.5" />
                 </Button>
               </Link>
             ) : (
               <>
                 <Link href="/login">
                   <Button
-                    variant="outline"
+                    variant="ghost"
                     size="sm"
-                    className="h-10 rounded-xl border-slate-200 bg-white px-5 text-[#0F172A] shadow-[0_4px_14px_rgba(15,23,42,0.06)] hover:bg-slate-50"
+                    className="h-8 rounded-full px-3.5 text-xs font-medium text-slate-700 hover:bg-slate-900/5 hover:text-[#0F172A]"
                   >
                     Masuk
                   </Button>
@@ -143,7 +143,7 @@ export function LandingNavbar({
                 <Link href="/register">
                   <Button
                     size="sm"
-                    className="h-10 rounded-xl px-5 shadow-[0_8px_20px_rgba(29,99,236,0.26)] hover:shadow-[0_10px_24px_rgba(29,99,236,0.34)]"
+                    className="h-8 rounded-full px-4 text-xs font-semibold shadow-none"
                   >
                     Daftar Gratis
                   </Button>
@@ -160,8 +160,8 @@ export function LandingNavbar({
                 variant={isLoggedIn ? "default" : "outline"}
                 className={
                   isLoggedIn
-                    ? "rounded-xl shadow-[0_6px_16px_rgba(29,99,236,0.24)]"
-                    : "rounded-xl border-slate-200 bg-white text-[#0F172A] shadow-[0_4px_12px_rgba(15,23,42,0.06)]"
+                    ? "h-8 rounded-full px-3.5 text-xs shadow-none"
+                    : "h-8 rounded-full border-slate-200/80 bg-white/80 px-3.5 text-xs text-[#0F172A] shadow-none"
                 }
               >
                 {isLoggedIn ? "Dashboard" : "Masuk"}
@@ -170,14 +170,14 @@ export function LandingNavbar({
             <button
               type="button"
               onClick={() => setMobileOpen((prev) => !prev)}
-              className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 text-slate-700 transition-colors hover:bg-slate-50 cursor-pointer"
+              className="inline-flex h-8 w-8 items-center justify-center rounded-full text-slate-700 transition-colors hover:bg-slate-900/5 cursor-pointer"
               aria-label="Buka menu navigasi"
               aria-expanded={mobileOpen}
             >
               {mobileOpen ? (
-                <X className="h-5 w-5" />
+                <X className="h-4 w-4" />
               ) : (
-                <Menu className="h-5 w-5" />
+                <Menu className="h-4 w-4" />
               )}
             </button>
           </div>
@@ -185,7 +185,7 @@ export function LandingNavbar({
 
         {/* Mobile Slide-Down Drawer */}
         {mobileOpen && (
-          <div className="animate-menu-down border-t border-slate-200 bg-white px-4 py-4 shadow-lg md:hidden">
+          <div className="animate-menu-down border-t border-slate-200/70 bg-white/95 px-4 py-4 backdrop-blur-xl md:hidden">
             <nav className="space-y-1">
               {NAV_LINKS.map((item) => {
                 const isActive = activeId === item.href;
@@ -195,10 +195,10 @@ export function LandingNavbar({
                     href={item.href}
                     onClick={(e) => handleAnchorClick(e, item.href)}
                     className={cn(
-                      "block rounded-lg px-3.5 py-2.5 text-sm font-medium transition-colors",
+                      "block rounded-xl px-3.5 py-2.5 text-sm transition-colors",
                       isActive
-                        ? "bg-blue-50 text-[#1D63EC] font-semibold"
-                        : "text-slate-700 hover:bg-slate-50"
+                        ? "bg-slate-900/5 font-semibold text-[#0F172A]"
+                        : "font-medium text-slate-600 hover:bg-slate-900/5 hover:text-[#0F172A]"
                     )}
                   >
                     {item.label}
@@ -207,14 +207,14 @@ export function LandingNavbar({
               })}
             </nav>
 
-            <div className="mt-4 grid grid-cols-2 gap-2.5 border-t border-slate-100 pt-4">
+            <div className="mt-4 grid grid-cols-2 gap-2.5 border-t border-slate-200/70 pt-4">
               {isLoggedIn ? (
                 <Link
                   href={dashboardHref}
                   onClick={() => setMobileOpen(false)}
                   className="col-span-2"
                 >
-                  <Button className="w-full rounded-xl shadow-[0_8px_20px_rgba(29,99,236,0.26)]">
+                  <Button className="w-full rounded-full shadow-none">
                     Buka Dashboard
                     <ArrowRight className="h-4 w-4" />
                   </Button>
@@ -224,13 +224,13 @@ export function LandingNavbar({
                   <Link href="/login" onClick={() => setMobileOpen(false)}>
                     <Button
                       variant="outline"
-                      className="w-full rounded-xl border-slate-200 bg-white text-[#0F172A] shadow-[0_4px_14px_rgba(15,23,42,0.06)]"
+                      className="w-full rounded-full border-slate-200 bg-white text-[#0F172A] shadow-none"
                     >
                       Masuk
                     </Button>
                   </Link>
                   <Link href="/register" onClick={() => setMobileOpen(false)}>
-                    <Button className="w-full rounded-xl shadow-[0_8px_20px_rgba(29,99,236,0.26)]">
+                    <Button className="w-full rounded-full shadow-none">
                       Daftar Gratis
                     </Button>
                   </Link>
@@ -240,7 +240,7 @@ export function LandingNavbar({
           </div>
         )}
       </header>
-      <div aria-hidden="true" className="h-16 shrink-0" />
+      <div aria-hidden="true" className="h-14 shrink-0" />
     </>
   );
 }
