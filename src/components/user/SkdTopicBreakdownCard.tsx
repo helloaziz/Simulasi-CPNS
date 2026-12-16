@@ -160,7 +160,7 @@ export function SkdTopicBreakdownCard({
                   onClick={() => setSubFilter(sub)}
                   className={`rounded-md px-2.5 py-1 text-[11px] font-bold transition-colors cursor-pointer ${
                     subFilter === sub
-                      ? "bg-[#0A2558] text-white"
+                      ? "bg-[#1D63EC] text-white"
                       : "border border-slate-200 bg-white text-slate-600 hover:bg-slate-50"
                   }`}
                 >

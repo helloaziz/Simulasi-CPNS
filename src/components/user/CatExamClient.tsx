@@ -581,7 +581,7 @@ export function CatExamClient({
             <CardContent className="p-5 sm:p-6 space-y-5">
               <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
                 <div className="flex items-center gap-2">
-                  <span className="tabular-nums inline-flex items-center rounded-lg bg-[#0A2558] px-3 py-1 text-xs font-bold text-white">
+                  <span className="tabular-nums inline-flex items-center rounded-lg bg-[#1D63EC] px-3 py-1 text-xs font-bold text-white">
                     Soal No. {currentIndex + 1} / {questions.length}
                   </span>
                   {currentSubtest !== "UMUM" && (
@@ -836,7 +836,7 @@ export function CatExamClient({
                           onClick={() => setCurrentIndex(startIdx)}
                           className={`tile-tactile rounded-md px-2.5 py-1 text-xs font-bold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1D63EC] cursor-pointer ${
                             active
-                              ? "bg-[#0A2558] text-white"
+                              ? "bg-[#1D63EC] text-white"
                               : "border border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100"
                           }`}
                         >

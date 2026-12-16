@@ -57,7 +57,7 @@ export function UserLiveJoinClient({
 
   return (
     <div className="mx-auto max-w-3xl space-y-6">
-      <div className="rounded-2xl bg-[#0A2558] p-6 text-white sm:p-8">
+      <div className="rounded-2xl bg-[#1D63EC] p-6 text-white sm:p-8">
         <div className="inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1 text-xs font-semibold text-blue-200">
           <Radio className="h-3.5 w-3.5" />
           <span>Live Quiz Real-Time</span>

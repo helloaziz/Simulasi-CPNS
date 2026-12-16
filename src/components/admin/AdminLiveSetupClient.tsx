@@ -267,7 +267,7 @@ export function AdminLiveSetupClient({
                     <tr key={row.id} className="hover:bg-slate-50/60">
                       <td className="px-5 py-4">
                         <div className="flex items-center gap-2">
-                          <span className="rounded-md bg-[#0A2558] px-2.5 py-0.5 font-mono text-xs font-bold tracking-wider text-white">
+                          <span className="rounded-md bg-[#1D63EC] px-2.5 py-0.5 font-mono text-xs font-bold tracking-wider text-white">
                             {row.room_code}
                           </span>
                           <span className="font-bold text-[#0A2558]">

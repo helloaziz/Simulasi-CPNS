@@ -118,7 +118,7 @@ export function ExamResultClient({
 
       {/* Score Summary Banner */}
       <Card className="overflow-hidden border-slate-200">
-        <div className="bg-[#0A2558] p-6 text-white sm:flex sm:items-center sm:justify-between">
+        <div className="bg-[#1D63EC] p-6 text-white sm:flex sm:items-center sm:justify-between">
           <div className="space-y-1">
             <div className="flex items-center gap-2">
               <Award className="h-5 w-5 text-amber-300" />
@@ -256,7 +256,7 @@ export function ExamResultClient({
                   onClick={() => setSubtestFilter(sub)}
                   className={`rounded-lg px-2.5 py-1.5 text-xs font-bold cursor-pointer ${
                     subtestFilter === sub
-                      ? "bg-[#0A2558] text-white"
+                      ? "bg-[#1D63EC] text-white"
                       : "border border-slate-200 bg-white text-slate-600"
                   }`}
                 >

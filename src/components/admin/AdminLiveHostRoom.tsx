@@ -366,7 +366,7 @@ export function AdminLiveHostRoom({
       </div>
 
       {/* Room Code Banner */}
-      <Card className="overflow-hidden border-blue-200 bg-[#0A2558] text-white">
+      <Card className="overflow-hidden border-blue-200 bg-[#1D63EC] text-white">
         <CardContent className="flex flex-col justify-between gap-5 p-6 sm:flex-row sm:items-center">
           <div>
             <p className="text-xs font-semibold uppercase tracking-wider text-blue-200">

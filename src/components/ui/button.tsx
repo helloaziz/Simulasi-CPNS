@@ -10,7 +10,7 @@ const buttonVariants = cva(
         default:
           "bg-[#1D63EC] text-white hover:bg-[#1552CC] shadow-[inset_0_-2px_0_0_rgba(0,0,0,0.2)] hover:brightness-105 active:shadow-none",
         navy:
-          "bg-[#0A2558] text-white hover:bg-[#081d46] shadow-[inset_0_-2px_0_0_rgba(0,0,0,0.25)] hover:brightness-105 active:shadow-none",
+          "bg-[#1D63EC] text-white hover:bg-[#1552CC] shadow-[inset_0_-2px_0_0_rgba(0,0,0,0.25)] hover:brightness-105 active:shadow-none",
         destructive:
           "bg-red-600 text-white hover:bg-red-700 shadow-[inset_0_-2px_0_0_rgba(0,0,0,0.2)] hover:brightness-105 active:shadow-none",
         outline:

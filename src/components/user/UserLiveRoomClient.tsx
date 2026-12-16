@@ -352,13 +352,13 @@ export function UserLiveRoomClient({
             <ArrowLeft className="h-3.5 w-3.5" />
             Keluar Lobby
           </Link>
-          <span className="rounded-lg bg-[#0A2558] px-3 py-1 font-mono text-xs font-bold tracking-widest text-white">
+          <span className="rounded-lg bg-[#1D63EC] px-3 py-1 font-mono text-xs font-bold tracking-widest text-white">
             {session.room_code}
           </span>
         </div>
 
         <Card className="overflow-hidden border-blue-200">
-          <div className="bg-[#0A2558] p-6 text-center text-white space-y-2">
+          <div className="bg-[#1D63EC] p-6 text-center text-white space-y-2">
             <div className="mx-auto inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1 text-xs font-semibold text-blue-200">
               <Radio className="h-3.5 w-3.5 animate-pulse text-emerald-300" />
               <span>Terhubung ke Lobby</span>
@@ -436,7 +436,7 @@ export function UserLiveRoomClient({
         </div>
 
         <Card className="overflow-hidden">
-          <div className="bg-[#0A2558] p-6 text-white sm:flex sm:items-center sm:justify-between">
+          <div className="bg-[#1D63EC] p-6 text-white sm:flex sm:items-center sm:justify-between">
             <div className="space-y-1">
               <p className="text-xs font-semibold uppercase tracking-wider text-blue-200">
                 Hasil Anda — {session.title}
