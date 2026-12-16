@@ -75,6 +75,7 @@ html[data-theme="dark"] .bg-white\/80 {
 }
 
 /* 2. Seluruh Sub-Kartu, Kotak Opsi, Kotak Rekening, & Sekunder */
+html[data-theme="dark"] .bg-\[\#F5F5F7\],
 html[data-theme="dark"] .bg-\[\#F8FAFC\],
 html[data-theme="dark"] .bg-\[\#F6F9FF\],
 html[data-theme="dark"] .bg-\[\#F2F7FF\],
@@ -179,6 +180,7 @@ html[data-theme="dark"] .hover\:bg-\[\#0A2558\]\/90:hover {
 }
 
 /* 6. Hirarki Warna Teks Lengkap (-600 s.d. -950, WCAG AAA & AA) */
+html[data-theme="dark"] .text-\[\#1D1D1F\],
 html[data-theme="dark"] .text-\[\#0A2558\],
 html[data-theme="dark"] .text-\[\#0F172A\],
 html[data-theme="dark"] .text-\[\#1E293B\],
@@ -197,6 +199,7 @@ html[data-theme="dark"] .text-gray-700 {
   color: #e2e8f0 !important;
 }
 
+html[data-theme="dark"] .text-\[\#6E6E73\],
 html[data-theme="dark"] .text-slate-600,
 html[data-theme="dark"] .text-slate-500,
 html[data-theme="dark"] .text-gray-600,
@@ -234,6 +237,7 @@ html[data-theme="dark"] .text-sky-900 {
   color: #7dd3fc !important;
 }
 
+html[data-theme="dark"] .text-emerald-600,
 html[data-theme="dark"] .text-emerald-700,
 html[data-theme="dark"] .text-emerald-800,
 html[data-theme="dark"] .text-emerald-900,
@@ -245,6 +249,7 @@ html[data-theme="dark"] .text-green-950 {
   color: #6ee7b7 !important;
 }
 
+html[data-theme="dark"] .text-amber-600,
 html[data-theme="dark"] .text-amber-700,
 html[data-theme="dark"] .text-amber-800,
 html[data-theme="dark"] .text-amber-900,

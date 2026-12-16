@@ -96,50 +96,50 @@ export default async function UserDashboardPage() {
 
   return (
     <div className="space-y-6">
-      <div className="rounded-2xl bg-[#0A2558] p-6 text-white sm:p-7">
-        <h1 className="text-xl font-extrabold sm:text-2xl">
+      <div className="apple-card rounded-3xl bg-white p-6 sm:p-7">
+        <h1 className="text-xl font-extrabold tracking-[-0.02em] text-[#0A2558] sm:text-2xl">
           Halo, {profile.full_name}
         </h1>
-        <p className="mt-1 text-sm text-blue-100">
+        <p className="mt-1 text-sm text-slate-600">
           Pilih paket soal gratis atau premium untuk mulai berlatih dan evaluasi
           hasil belajarmu.
         </p>
 
         <div className="mt-5 grid gap-3 sm:grid-cols-3">
-          <Card className="border-white/10 bg-white/10 text-white shadow-none">
-            <CardContent className="flex items-center gap-3 p-4">
-              <div className="rounded-lg bg-white/15 p-2.5">
-                <BookOpen className="h-5 w-5 text-blue-200" />
+          <Card className="border-slate-200/80 bg-[#F8FAFC] shadow-none">
+            <CardContent className="flex items-center gap-3.5 p-4">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-[#1D63EC]">
+                <BookOpen className="h-5 w-5" />
               </div>
               <div>
-                <p className="text-xs text-blue-200">Paket Terbuka</p>
-                <p className="text-xl font-extrabold">{unlockedCount} Paket</p>
+                <p className="text-xs font-medium text-slate-500">Paket Terbuka</p>
+                <p className="tabular-nums text-xl font-extrabold text-[#0A2558]">{unlockedCount} Paket</p>
               </div>
             </CardContent>
           </Card>
 
-          <Card className="border-white/10 bg-white/10 text-white shadow-none">
-            <CardContent className="flex items-center gap-3 p-4">
-              <div className="rounded-lg bg-white/15 p-2.5">
-                <CheckCircle2 className="h-5 w-5 text-emerald-300" />
+          <Card className="border-slate-200/80 bg-[#F8FAFC] shadow-none">
+            <CardContent className="flex items-center gap-3.5 p-4">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600">
+                <CheckCircle2 className="h-5 w-5" />
               </div>
               <div>
-                <p className="text-xs text-blue-200">Ujian Selesai</p>
-                <p className="text-xl font-extrabold">
+                <p className="text-xs font-medium text-slate-500">Ujian Selesai</p>
+                <p className="tabular-nums text-xl font-extrabold text-[#0A2558]">
                   {finishedAttempts.length} Kali
                 </p>
               </div>
             </CardContent>
           </Card>
 
-          <Card className="border-white/10 bg-white/10 text-white shadow-none">
-            <CardContent className="flex items-center gap-3 p-4">
-              <div className="rounded-lg bg-white/15 p-2.5">
-                <Award className="h-5 w-5 text-amber-300" />
+          <Card className="border-slate-200/80 bg-[#F8FAFC] shadow-none">
+            <CardContent className="flex items-center gap-3.5 p-4">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-amber-50 text-amber-600">
+                <Award className="h-5 w-5" />
               </div>
               <div>
-                <p className="text-xs text-blue-200">Rata-rata Skor</p>
-                <p className="text-xl font-extrabold">{avgScore}</p>
+                <p className="text-xs font-medium text-slate-500">Rata-rata Skor</p>
+                <p className="tabular-nums text-xl font-extrabold text-[#0A2558]">{avgScore}</p>
               </div>
             </CardContent>
           </Card>

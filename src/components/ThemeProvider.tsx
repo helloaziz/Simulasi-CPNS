@@ -154,7 +154,7 @@ export function ThemeToggleButton({
       onClick={toggleDark}
       title={isDark ? "Beralih ke Mode Terang" : "Beralih ke Mode Gelap"}
       aria-label={isDark ? "Beralih ke Mode Terang" : "Beralih ke Mode Gelap"}
-      className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-xl border px-3 py-2 text-xs font-semibold transition-all duration-150 cursor-pointer ${
+      className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border px-3.5 py-1.5 text-xs font-semibold transition-all duration-150 cursor-pointer ${
         isDark
           ? "border-[#2C3E5E] bg-[#19243B] text-[#E2E8F0] hover:border-[#3E5682] hover:bg-[#202E4A]"
           : "border-slate-200 bg-white text-slate-700 hover:border-slate-300 hover:bg-slate-50"

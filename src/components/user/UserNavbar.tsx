@@ -13,14 +13,13 @@ import {
   X,
 } from "lucide-react";
 import { BrandLogo } from "@/components/BrandLogo";
-import { ThemeToggleButton, useAppTheme } from "@/components/ThemeProvider";
+import { ThemeToggleButton } from "@/components/ThemeProvider";
 import { LogoutButton } from "@/components/auth/LogoutButton";
 import { cn } from "@/lib/utils";
 import type { Profile } from "@/types/database";
 
 export function UserNavbar({ profile }: { profile: Profile }) {
   const pathname = usePathname();
-  const { isDark, isExamActive } = useAppTheme();
   const [mobileOpen, setMobileOpen] = React.useState(false);
 
   const navItems = [
@@ -31,7 +30,7 @@ export function UserNavbar({ profile }: { profile: Profile }) {
   ];
 
   return (
-    <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur-md">
+    <header className="sticky top-0 z-30 border-b border-slate-200/80 bg-white/95 backdrop-blur-xl">
       <div className="mx-auto flex h-16 max-w-[1380px] items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
         {/* Left: Brand + Primary Navigation */}
         <div className="flex items-center gap-6 lg:gap-8 min-w-0">
@@ -52,13 +51,9 @@ export function UserNavbar({ profile }: { profile: Profile }) {
                   key={item.href}
                   href={item.href}
                   className={cn(
-                    "inline-flex items-center gap-2 whitespace-nowrap rounded-xl border px-3.5 py-2 text-sm font-medium transition-all duration-150",
+                    "inline-flex items-center gap-2 whitespace-nowrap rounded-full border px-3.5 py-1.5 text-sm font-medium transition-all duration-150",
                     isActive
-                      ? isDark
-                        ? "border-[#38BDF8]/40 bg-[#38BDF8]/15 text-[#7DD3FC] font-semibold"
-                        : "border-blue-200 bg-blue-50 text-[#1D63EC] font-semibold"
-                      : isDark
-                      ? "border-transparent text-[#94A3B8] hover:border-[#3E5682] hover:bg-[#19243B] hover:text-[#F1F5F9]"
+                      ? "border-blue-200 bg-blue-50 text-[#1D63EC] font-semibold"
                       : "border-transparent text-slate-600 hover:border-slate-200 hover:bg-slate-100/80 hover:text-[#0A2558]"
                   )}
                 >
@@ -77,21 +72,14 @@ export function UserNavbar({ profile }: { profile: Profile }) {
           {profile.role === "admin" && (
             <Link
               href="/admin/dashboard"
-              className={cn(
-                "inline-flex items-center gap-1.5 whitespace-nowrap rounded-xl border px-3.5 py-2 text-xs font-semibold transition-all duration-150",
-                isDark
-                  ? "border-[#2C3E5E] bg-[#19243B] text-[#7DD3FC] hover:border-[#3E5682] hover:bg-[#202E4A]"
-                  : "border-blue-200 bg-blue-50 text-[#1D63EC] hover:bg-blue-100"
-              )}
+              className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-blue-200 bg-blue-50 px-3.5 py-1.5 text-xs font-semibold text-[#1D63EC] transition-all duration-150 hover:bg-blue-100"
             >
               <Shield className="h-3.5 w-3.5 shrink-0" />
               <span>Panel Admin</span>
             </Link>
           )}
 
-          {!isExamActive && (
-            <div className="h-6 w-px bg-slate-200" aria-hidden="true" />
-          )}
+          <div className="h-6 w-px bg-slate-200" aria-hidden="true" />
 
           <div className="hidden xl:block text-right leading-tight max-w-[200px]">
             <p className="truncate text-xs font-bold text-[#0A2558]">
@@ -103,7 +91,7 @@ export function UserNavbar({ profile }: { profile: Profile }) {
           </div>
 
           <div className="shrink-0 whitespace-nowrap">
-            <LogoutButton />
+            <LogoutButton className="rounded-full" />
           </div>
         </div>
 
@@ -113,7 +101,7 @@ export function UserNavbar({ profile }: { profile: Profile }) {
           <button
             type="button"
             onClick={() => setMobileOpen((prev) => !prev)}
-            className="rounded-xl border border-slate-200 p-2 text-slate-700 transition-colors hover:bg-slate-50 cursor-pointer"
+            className="rounded-full border border-slate-200 p-2 text-slate-700 transition-colors hover:bg-slate-50 cursor-pointer"
             aria-label="Toggle menu"
           >
             {mobileOpen ? (
@@ -141,11 +129,7 @@ export function UserNavbar({ profile }: { profile: Profile }) {
                 className={cn(
                   "flex items-center gap-2.5 rounded-xl border px-3.5 py-2.5 text-sm font-medium transition-colors",
                   isActive
-                    ? isDark
-                      ? "border-[#38BDF8]/40 bg-[#38BDF8]/15 text-[#7DD3FC] font-semibold"
-                      : "border-blue-200 bg-blue-50 text-[#1D63EC] font-semibold"
-                    : isDark
-                    ? "border-transparent text-[#CBD5E1] hover:border-[#3E5682] hover:bg-[#19243B]"
+                    ? "border-blue-200 bg-blue-50 text-[#1D63EC] font-semibold"
                     : "border-transparent text-slate-700 hover:bg-slate-50"
                 )}
               >
@@ -175,7 +159,7 @@ export function UserNavbar({ profile }: { profile: Profile }) {
                 {profile.email}
               </p>
             </div>
-            <LogoutButton />
+            <LogoutButton className="rounded-full" />
           </div>
         </div>
       )}
