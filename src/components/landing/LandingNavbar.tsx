@@ -33,7 +33,7 @@ export function LandingNavbar({
 
     const updateOnScroll = () => {
       rafId = 0;
-      setScrolled(window.scrollY > 8);
+      setScrolled(window.scrollY > 12);
 
       const nearBottom =
         window.innerHeight + window.scrollY >=
@@ -86,15 +86,13 @@ export function LandingNavbar({
 
   return (
     <>
-      <header
-        className={cn(
-          "fixed top-0 inset-x-0 z-40 border-b transition-all duration-300 ease-[cubic-bezier(0.25,0.1,0.25,1)] backdrop-blur-xl backdrop-saturate-150",
-          scrolled
-            ? "border-slate-200/80 bg-white/90 shadow-[0_1px_14px_rgba(15,23,42,0.05)]"
-            : "border-transparent bg-white/80"
-        )}
-      >
-        <div className="mx-auto flex h-14 max-w-6xl items-center justify-between px-4 sm:px-6">
+      <header className="fixed top-0 inset-x-0 z-40 px-3 pt-2.5 sm:px-6 sm:pt-3.5">
+        <div
+          className={cn(
+            "liquid-glass-nav mx-auto flex h-13 max-w-6xl items-center justify-between rounded-full px-4 sm:px-5 transition-all duration-300 ease-[cubic-bezier(0.25,0.1,0.25,1)]",
+            scrolled && "shadow-[0_12px_34px_rgba(15,23,42,0.09)]"
+          )}
+        >
           <BrandLogo showTagline={false} />
 
           {/* Desktop Nav */}
@@ -163,7 +161,7 @@ export function LandingNavbar({
                 className={
                   isLoggedIn
                     ? "h-8 rounded-full px-3.5 text-xs shadow-none"
-                    : "h-8 rounded-full border-slate-200/80 bg-white/90 px-3.5 text-xs text-[#1D1D1F] shadow-none"
+                    : "h-8 rounded-full border-slate-200/80 bg-white/80 px-3.5 text-xs text-[#1D1D1F] shadow-none"
                 }
               >
                 {isLoggedIn ? "Dashboard" : "Masuk"}
@@ -185,9 +183,9 @@ export function LandingNavbar({
           </div>
         </div>
 
-        {/* Mobile Slide-Down Drawer */}
+        {/* Mobile Floating Liquid Glass Drawer */}
         {mobileOpen && (
-          <div className="animate-menu-down border-t border-slate-200/70 bg-white/95 px-4 py-4 backdrop-blur-xl md:hidden">
+          <div className="liquid-glass animate-menu-down mx-auto mt-2 max-w-6xl rounded-3xl p-4 md:hidden">
             <nav className="space-y-1">
               {NAV_LINKS.map((item) => {
                 const isActive = activeId === item.href;
@@ -209,7 +207,7 @@ export function LandingNavbar({
               })}
             </nav>
 
-            <div className="mt-4 grid grid-cols-2 gap-2.5 border-t border-slate-200/70 pt-4">
+            <div className="mt-4 grid grid-cols-2 gap-2.5 border-t border-slate-200/60 pt-4">
               {isLoggedIn ? (
                 <Link
                   href={dashboardHref}
@@ -226,7 +224,7 @@ export function LandingNavbar({
                   <Link href="/login" onClick={() => setMobileOpen(false)}>
                     <Button
                       variant="outline"
-                      className="w-full rounded-full border-slate-200 bg-white text-[#1D1D1F] shadow-none"
+                      className="w-full rounded-full border-slate-200/80 bg-white/80 text-[#1D1D1F] shadow-none"
                     >
                       Masuk
                     </Button>
@@ -242,7 +240,7 @@ export function LandingNavbar({
           </div>
         )}
       </header>
-      <div aria-hidden="true" className="h-14 shrink-0" />
+      <div aria-hidden="true" className="h-18 shrink-0" />
     </>
   );
 }
