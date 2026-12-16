@@ -3,6 +3,7 @@
 [![DevSecOps CI & Container Build](https://github.com/helloaziz/Simulasi-CPNS/actions/workflows/ci.yml/badge.svg)](https://github.com/helloaziz/Simulasi-CPNS/actions/workflows/ci.yml)
 [![Playwright E2E Smoke](https://github.com/helloaziz/Simulasi-CPNS/actions/workflows/e2e-smoke.yml/badge.svg)](https://github.com/helloaziz/Simulasi-CPNS/actions/workflows/e2e-smoke.yml)
 [![Better Stack Badge](https://incidents.betterstack.com/status-badges/v1/monitor/37vos.svg)](https://incidents.betterstack.com/?utm_source=status_badge)
+[![Release](https://img.shields.io/badge/Release-v2.0.0-1D63EC?style=flat)](https://github.com/helloaziz/Simulasi-CPNS/releases/tag/v2.0.0)
 [![Live Production](https://img.shields.io/badge/Live_App-cpns.hiaziz.com-1D63EC?style=flat)](https://cpns.hiaziz.com)
 [![System Status](https://img.shields.io/badge/System_Status-%2Fstatus-10B981?style=flat)](https://cpns.hiaziz.com/status)
 [![FinOps Cost](https://img.shields.io/badge/Monthly_Infra_Cost-%240%2Fmo-0F172A?style=flat)](#finops-devsecops--quality)
@@ -16,6 +17,7 @@ A production full-stack **Computer Assisted Test (CAT)** simulation and **real-t
 ## Key Features
 
 - **CAT Exam Experience:** Server-authoritative timer verification, keyboard shortcuts, question filters, per-question timing analytics, and shareable result cards.
+- **Modern Design System (v2.0.0):** Frosted-glass navigation, unified pill-shaped (`rounded-full`) controls across landing, auth, and user/admin dashboards, ascending package catalog ordering, and high-contrast Light/Dark mode synchronization.
 - **BKN-Aligned Scoring & Diagnostics:** TKP point distribution breakdown, BKN tie-breaker logic, SKD + SKB weighted score calculator, and sub-topic weakness breakdown backed by question topic classification (`004_question_topics.sql`).
 - **Live Quiz & Admin Workflow:** Real-time multiplayer quiz rooms via Supabase Realtime and optional `topic` column support during admin question bank imports.
 - **Question Bank Tooling:** Zero-dependency Python validator (`scripts/validate_question_bank.py`) integrated into CI alongside figural/package setup scripts.
