@@ -121,6 +121,7 @@ const TESTIMONIALS = [
 export default async function LandingPage() {
   let session: Awaited<ReturnType<typeof getCurrentSession>> = null;
   let publishedPackages: Package[] = [];
+  let totalPackagesCount = 0;
   let questionCounts: Record<string, number> = {};
   let settings: PaymentSettings | null = null;
 
@@ -134,17 +135,18 @@ export default async function LandingPage() {
         getCurrentSession(),
         supabase
           .from("packages")
-          .select("*")
+          .select("*", { count: "exact" })
           .eq("is_published", true)
           .order("is_paid", { ascending: true })
-          .order("created_at", { ascending: false })
-          .limit(6),
+          .order("created_at", { ascending: true })
+          .limit(3),
         supabase.rpc("get_package_question_counts"),
         supabase.from("payment_settings").select("*").eq("id", 1).single(),
       ]);
 
       session = sessionRes;
       publishedPackages = (pkgRes.data as Package[]) ?? [];
+      totalPackagesCount = pkgRes.count ?? publishedPackages.length;
       if (Array.isArray(countRes.data)) {
         questionCounts = Object.fromEntries(
           countRes.data.map(
@@ -298,7 +300,7 @@ export default async function LandingPage() {
       </section>
 
       {/* Section 2: Keunggulan (2-Column Bento Grid on #F5F5F7) */}
-      <section id="keunggulan" className="apple-surface-alt py-20 sm:py-24">
+      <section id="keunggulan" className="apple-surface-alt scroll-mt-16 py-20 sm:py-24">
         <div className="mx-auto grid max-w-6xl items-center gap-10 px-4 sm:px-6 lg:grid-cols-12">
           <div className="lg:col-span-5 space-y-4">
             <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-200/80 bg-white px-3.5 py-1 text-xs font-semibold text-[#1D63EC]">
@@ -373,7 +375,7 @@ export default async function LandingPage() {
       </section>
 
       {/* Section 3: Interactive CAT Preview */}
-      <section id="simulasi" className="bg-white py-20 sm:py-24">
+      <section id="simulasi" className="scroll-mt-16 bg-white py-20 sm:py-24">
         <div className="mx-auto grid max-w-6xl items-center gap-10 px-4 sm:px-6 lg:grid-cols-12">
           <div className="lg:col-span-5 space-y-5">
             <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-200/80 bg-[#F5F5F7] px-3.5 py-1 text-xs font-semibold text-[#1D63EC]">
@@ -421,7 +423,7 @@ export default async function LandingPage() {
       </section>
 
       {/* Section 4: Subtes & Ambang Batas Table */}
-      <section id="ambang-batas" className="apple-surface-alt py-20 sm:py-24">
+      <section id="ambang-batas" className="apple-surface-alt scroll-mt-16 py-20 sm:py-24">
         <div className="mx-auto max-w-4xl px-4 sm:px-6">
           <div className="text-center space-y-2.5">
             <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-200/80 bg-white px-3.5 py-1 text-xs font-semibold text-[#1D63EC]">
@@ -655,7 +657,7 @@ export default async function LandingPage() {
       </section>
 
       {/* Section 7: Katalog Paket Harga (Dinamis Supabase) */}
-      <section id="paket-soal" className="bg-white py-20 sm:py-24">
+      <section id="paket-soal" className="scroll-mt-16 bg-white py-20 sm:py-24">
         <div className="mx-auto max-w-6xl px-4 sm:px-6">
           <div className="text-center space-y-2.5">
             <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-200/80 bg-[#F5F5F7] px-3.5 py-1 text-xs font-semibold text-[#1D63EC]">
@@ -673,7 +675,8 @@ export default async function LandingPage() {
           </div>
 
           {publishedPackages.length > 0 ? (
-            <div
+            <>
+              <div
               className={`mx-auto mt-12 grid gap-6 ${
                 publishedPackages.length === 1
                   ? "max-w-md"
@@ -829,7 +832,22 @@ export default async function LandingPage() {
                   </div>
                 );
               })}
-            </div>
+              </div>
+
+              {totalPackagesCount > publishedPackages.length && (
+                <div className="mt-10 text-center">
+                  <Link href={session ? dashboardHref : "/register"}>
+                    <Button
+                      variant="outline"
+                      className="h-11 rounded-full border-slate-200/90 bg-[#F5F5F7] px-6 text-sm font-semibold text-[#1D1D1F] shadow-none hover:border-slate-300 hover:bg-slate-200/70"
+                    >
+                      Lihat Semua {totalPackagesCount} Paket Soal di Dashboard
+                      <ArrowRight className="h-4 w-4" />
+                    </Button>
+                  </Link>
+                </div>
+              )}
+            </>
           ) : (
             <div className="mx-auto mt-8 max-w-xl rounded-3xl border border-dashed border-slate-300 bg-[#F5F5F7] p-8 text-center">
               <p className="font-bold text-[#1D1D1F]">
@@ -844,10 +862,10 @@ export default async function LandingPage() {
         </div>
       </section>
 
-      {/* Section 8: FAQ Accordion */}
-      <section id="faq" className="apple-surface-alt py-20 sm:py-24">
-        <div className="mx-auto max-w-5xl px-4 sm:px-6">
-          <div className="text-center space-y-2.5">
+      {/* Section 8: FAQ Accordion (Split Header + Stack) */}
+      <section id="faq" className="apple-surface-alt scroll-mt-16 py-20 sm:py-24">
+        <div className="mx-auto grid max-w-6xl gap-10 px-4 sm:px-6 lg:grid-cols-12 lg:gap-12">
+          <div className="space-y-3 lg:col-span-4 lg:sticky lg:top-24 lg:self-start">
             <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-200/80 bg-white px-3.5 py-1 text-xs font-semibold text-[#1D63EC]">
               <HelpCircle className="h-3.5 w-3.5" />
               FAQ
@@ -856,13 +874,24 @@ export default async function LandingPage() {
               Pertanyaan yang{" "}
               <span className="text-[#1D63EC]">sering diajukan</span>
             </h2>
-            <p className="text-sm text-[#6E6E73]">
+            <p className="text-sm leading-relaxed text-[#6E6E73]">
               Informasi seputar pendaftaran, akses paket gratis, dan pengerjaan
-              soal di Simulasi CPNS.
+              soal CAT di Simulasi CPNS.
             </p>
+            <div className="pt-1">
+              <a
+                href={waHref}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#1D63EC] hover:underline sm:text-sm"
+              >
+                Masih ada pertanyaan? Hubungi Admin
+                <ArrowRight className="h-3.5 w-3.5" />
+              </a>
+            </div>
           </div>
 
-          <div className="mt-10">
+          <div className="lg:col-span-8">
             <LandingFaqAccordion />
           </div>
         </div>

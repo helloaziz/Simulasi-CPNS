@@ -50,7 +50,7 @@ export function LandingFaqAccordion() {
   }
 
   return (
-    <div className="mx-auto max-w-3xl space-y-3">
+    <div className="w-full space-y-3">
       {FAQ_ITEMS.map((item, idx) => {
         const isOpen = openIndex === idx;
         const panelId = `faq-panel-${idx}`;
@@ -60,7 +60,7 @@ export function LandingFaqAccordion() {
           <div
             key={item.question}
             className={cn(
-              "apple-card overflow-hidden rounded-2xl transition-colors duration-200",
+              "apple-card overflow-hidden rounded-2xl bg-white transition-all duration-200",
               isOpen && "border-slate-300/80 shadow-[0_6px_22px_rgba(15,23,42,0.04)]"
             )}
           >
@@ -71,7 +71,7 @@ export function LandingFaqAccordion() {
                 aria-expanded={isOpen}
                 aria-controls={panelId}
                 onClick={() => toggleItem(idx)}
-                className="flex w-full items-center justify-between gap-4 px-5 py-4 text-left text-sm font-bold tracking-[-0.01em] text-[#1D1D1F] transition-colors duration-150 hover:bg-[#F5F5F7]/50 active:scale-[0.996] [-webkit-tap-highlight-color:transparent] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#1D63EC] sm:px-6 sm:py-4.5 sm:text-[15px] cursor-pointer"
+                className="flex w-full cursor-pointer items-center justify-between gap-4 px-5 py-4 text-left text-sm font-bold tracking-[-0.01em] text-[#1D1D1F] transition-colors duration-150 hover:bg-[#F5F5F7]/60 active:scale-[0.996] [-webkit-tap-highlight-color:transparent] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#1D63EC] sm:px-6 sm:py-4.5 sm:text-[15px]"
               >
                 <span>{item.question}</span>
                 <span
