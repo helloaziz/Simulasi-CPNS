@@ -1,4 +1,3 @@
-export const revalidate = 300;
 
 import Image from "next/image";
 import Link from "next/link";
@@ -685,7 +684,7 @@ export default async function LandingPage() {
                   : "md:grid-cols-2 lg:grid-cols-3"
               }`}
             >
-              {publishedPackages.map((pkg) => {
+              {publishedPackages.slice(0, 3).map((pkg) => {
                 const count = questionCounts[pkg.id] ?? 0;
                 const isFeatured = pkg.is_paid;
 
