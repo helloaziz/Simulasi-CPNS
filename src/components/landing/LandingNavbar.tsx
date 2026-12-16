@@ -123,7 +123,7 @@ export function LandingNavbar({
               <Link href={dashboardHref}>
                 <Button
                   size="sm"
-                  className="h-8 rounded-full px-4 text-xs font-semibold shadow-none"
+                  className="liquid-glass-blue h-8 rounded-full px-4 text-xs font-semibold"
                 >
                   Buka Dashboard
                   <ArrowRight className="h-3.5 w-3.5" />
