@@ -243,19 +243,51 @@ export default async function LandingPage() {
               </div>
             </div>
 
-            {/* Right: Hero Person Image (Arch Dome Backdrop) */}
-            <div className="lg:col-span-6 flex justify-center lg:justify-end">
-              <div className="relative w-full max-w-[430px] overflow-hidden rounded-t-[200px] rounded-b-[32px] border border-slate-200/50 bg-gradient-to-b from-[#DCEBFF] via-[#ECF4FF] to-[#F5F8FF] px-6 pt-8 shadow-[0_12px_36px_rgba(15,23,42,0.05)]">
-                <Image
-                  src="/images/hero-asn.png"
-                  alt="Pejuang ASN Simulasi CPNS"
-                  width={900}
-                  height={720}
-                  priority
-                  className="mx-auto h-auto w-full object-contain object-bottom"
-                />
+            {/* Right: Hero Person Image + Floating Liquid Glass Badges */}
+              <div className="lg:col-span-6 flex justify-center lg:justify-end">
+                <div className="relative w-full max-w-[430px]">
+                  <div className="relative overflow-hidden rounded-t-[200px] rounded-b-[32px] border border-white/80 bg-gradient-to-b from-[#CFE3FF] via-[#E5F0FF] to-[#F5F8FF] px-6 pt-8 shadow-[0_16px_40px_rgba(29,99,236,0.08)]">
+                    <Image
+                      src="/images/hero-asn.png"
+                      alt="Pejuang ASN Simulasi CPNS"
+                      width={900}
+                      height={720}
+                      priority
+                      className="mx-auto h-auto w-full object-contain object-bottom"
+                    />
+                  </div>
+
+                  {/* Floating Liquid Glass Card - Top Right */}
+                  <div className="liquid-glass absolute top-14 -right-2 sm:-right-5 z-10 flex items-center gap-2.5 rounded-2xl px-3.5 py-2.5">
+                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#1D63EC]/12 text-[#1D63EC]">
+                      <Clock className="h-4 w-4" />
+                    </span>
+                    <div className="text-left">
+                      <p className="text-[11px] font-bold leading-tight text-[#1D1D1F]">
+                        Standar CAT BKN
+                      </p>
+                      <p className="text-[10px] font-medium text-[#6E6E73]">
+                        110 Soal &bull; 100 Menit
+                      </p>
+                    </div>
+                  </div>
+
+                  {/* Floating Liquid Glass Card - Bottom Left */}
+                  <div className="liquid-glass absolute -bottom-4 -left-2 sm:-left-5 z-10 flex items-center gap-2.5 rounded-2xl px-3.5 py-2.5">
+                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-emerald-500/15 text-emerald-600">
+                      <CheckCircle2 className="h-4 w-4" />
+                    </span>
+                    <div className="text-left">
+                      <p className="text-[11px] font-bold leading-tight text-[#1D1D1F]">
+                        Passing Grade SKD
+                      </p>
+                      <p className="tabular-nums text-[10px] font-medium text-[#6E6E73]">
+                        TWK 65 &bull; TIU 80 &bull; TKP 166
+                      </p>
+                    </div>
+                  </div>
+                </div>
               </div>
-            </div>
           </div>
 
           {/* Minimalist 4-Column Stats Bar */}
