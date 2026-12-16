@@ -108,10 +108,10 @@ export default async function AdminDashboardPage() {
 
         <div className="flex flex-wrap gap-2">
           <Link href="/admin/packages">
-            <Button>Kelola Paket Soal</Button>
+            <Button className="rounded-full px-5">Kelola Paket Soal</Button>
           </Link>
           <Link href="/admin/access">
-            <Button variant="outline">Buka / Kunci Akses</Button>
+            <Button variant="outline" className="rounded-full px-5">Buka / Kunci Akses</Button>
           </Link>
         </div>
       </div>
@@ -151,7 +151,7 @@ export default async function AdminDashboardPage() {
             </p>
           </div>
           <Link href="/admin/payments">
-            <Button variant="outline" size="sm">
+            <Button variant="outline" size="sm" className="rounded-full px-4">
               Lihat Semua
               <ArrowRight className="h-3.5 w-3.5" />
             </Button>

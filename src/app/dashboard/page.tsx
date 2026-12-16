@@ -45,7 +45,10 @@ export default async function UserDashboardPage() {
         .not("finished_at", "is", null),
     ]);
 
-  const rawPackages = (pkgRes.data as Package[]) ?? [];
+  const rawPackages = ((pkgRes.data as Package[]) ?? []).slice().sort((a, b) => {
+    if (a.is_paid !== b.is_paid) return a.is_paid ? 1 : -1;
+    return a.title.localeCompare(b.title, "id", { numeric: true });
+  });
   const countsMap: Record<string, number> = {};
   if (Array.isArray(countRes.data)) {
     for (const row of countRes.data as Array<{
@@ -93,7 +96,7 @@ export default async function UserDashboardPage() {
 
   return (
     <div className="space-y-6">
-      <div className="rounded-xl bg-[#0A2558] p-6 text-white sm:p-7">
+      <div className="rounded-2xl bg-[#0A2558] p-6 text-white sm:p-7">
         <h1 className="text-xl font-extrabold sm:text-2xl">
           Halo, {profile.full_name}
         </h1>

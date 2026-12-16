@@ -108,7 +108,7 @@ export function PackageCatalog({
               placeholder="Cari paket soal..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              className="pl-9 bg-white"
+              className="rounded-full pl-9 bg-white"
             />
           </div>
           {categories.length > 1 && (
@@ -219,7 +219,7 @@ export function PackageCatalog({
                       className="block"
                     >
                       <Button
-                        className="w-full"
+                        className="w-full rounded-full"
                         disabled={pkg.questionCount === 0}
                       >
                         {pkg.questionCount === 0
@@ -232,7 +232,7 @@ export function PackageCatalog({
                     </Link>
                   ) : pkg.hasPendingPayment ? (
                     <Link href="/dashboard/payment" className="block">
-                      <Button variant="outline" className="w-full">
+                      <Button variant="outline" className="w-full rounded-full">
                         <Hourglass className="h-4 w-4 text-amber-600" />
                         Menunggu Verifikasi
                       </Button>
@@ -242,7 +242,7 @@ export function PackageCatalog({
                       href={`/dashboard/payment?package=${pkg.id}`}
                       className="block"
                     >
-                      <Button variant="outline" className="w-full">
+                      <Button variant="outline" className="w-full rounded-full">
                         <Lock className="h-4 w-4" />
                         Buka Akses / Beli
                       </Button>
