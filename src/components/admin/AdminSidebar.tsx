@@ -72,7 +72,7 @@ export function AdminSidebar({
       <div className="space-y-6">
         <div className="flex items-center justify-between px-1">
           <BrandLogo href="/admin/dashboard" showTagline={false} />
-          <Badge variant="navy" className="rounded-full text-[10px] px-2.5">
+          <Badge className="rounded-full border-transparent bg-[#1D63EC] px-2.5 text-[10px] text-white hover:bg-[#1D63EC]">
             Admin
           </Badge>
         </div>
