@@ -33,7 +33,7 @@ export function LandingNavbar({
 
     const updateOnScroll = () => {
       rafId = 0;
-      setScrolled(window.scrollY > 12);
+      setScrolled(window.scrollY > 8);
 
       const nearBottom =
         window.innerHeight + window.scrollY >=
@@ -48,7 +48,7 @@ export function LandingNavbar({
         const el = document.getElementById(link.href.slice(1));
         if (!el) continue;
         const rect = el.getBoundingClientRect();
-        if (rect.top <= 140) {
+        if (rect.top <= 130) {
           current = link.href;
         }
       }
@@ -86,17 +86,17 @@ export function LandingNavbar({
 
   return (
     <>
-      <header className="fixed top-0 inset-x-0 z-40 px-3 pt-2.5 sm:px-6 sm:pt-3.5">
-        <div
-          className={cn(
-            "liquid-glass-nav mx-auto flex h-13 max-w-6xl items-center justify-between rounded-full px-4 sm:px-5 transition-all duration-300 ease-[cubic-bezier(0.25,0.1,0.25,1)]",
-            scrolled && "shadow-[0_12px_34px_rgba(15,23,42,0.09)]"
-          )}
-        >
+      <header
+        className={cn(
+          "apple-glass fixed top-0 inset-x-0 z-40 transition-colors duration-200",
+          scrolled && "bg-white/85 border-slate-200/80"
+        )}
+      >
+        <div className="mx-auto flex h-14 max-w-6xl items-center justify-between px-4 sm:px-6">
           <BrandLogo showTagline={false} />
 
           {/* Desktop Nav */}
-          <nav className="hidden md:flex items-center gap-6">
+          <nav className="hidden md:flex items-center gap-7">
             {NAV_LINKS.map((item) => {
               const isActive = activeId === item.href;
               return (
@@ -105,10 +105,10 @@ export function LandingNavbar({
                   href={item.href}
                   onClick={(e) => handleAnchorClick(e, item.href)}
                   className={cn(
-                    "text-[13px] tracking-[-0.01em] transition-colors duration-200",
+                    "text-[13px] tracking-[-0.01em] transition-colors duration-150",
                     isActive
                       ? "font-semibold text-[#1D1D1F]"
-                      : "font-medium text-[#6E6E73] hover:text-[#1D1D1F]"
+                      : "font-normal text-[#6E6E73] hover:text-[#1D1D1F]"
                   )}
                 >
                   {item.label}
@@ -123,7 +123,7 @@ export function LandingNavbar({
               <Link href={dashboardHref}>
                 <Button
                   size="sm"
-                  className="liquid-glass-blue h-8 rounded-full px-4 text-xs font-semibold"
+                  className="h-8 rounded-full bg-[#1D63EC] px-4 text-xs font-medium text-white shadow-none hover:bg-[#1552CC]"
                 >
                   Buka Dashboard
                   <ArrowRight className="h-3.5 w-3.5" />
@@ -135,7 +135,7 @@ export function LandingNavbar({
                   <Button
                     variant="ghost"
                     size="sm"
-                    className="h-8 rounded-full px-3.5 text-xs font-medium text-[#1D1D1F] hover:bg-slate-900/5"
+                    className="h-8 rounded-full px-3.5 text-xs font-normal text-[#1D1D1F] hover:bg-black/[0.04]"
                   >
                     Masuk
                   </Button>
@@ -143,7 +143,7 @@ export function LandingNavbar({
                 <Link href="/register">
                   <Button
                     size="sm"
-                    className="h-8 rounded-full px-4 text-xs font-semibold shadow-none"
+                    className="h-8 rounded-full bg-[#1D63EC] px-4 text-xs font-medium text-white shadow-none hover:bg-[#1552CC]"
                   >
                     Daftar Gratis
                   </Button>
@@ -160,8 +160,8 @@ export function LandingNavbar({
                 variant={isLoggedIn ? "default" : "outline"}
                 className={
                   isLoggedIn
-                    ? "h-8 rounded-full px-3.5 text-xs shadow-none"
-                    : "h-8 rounded-full border-slate-200/80 bg-white/80 px-3.5 text-xs text-[#1D1D1F] shadow-none"
+                    ? "h-8 rounded-full bg-[#1D63EC] px-3.5 text-xs text-white shadow-none hover:bg-[#1552CC]"
+                    : "h-8 rounded-full border-slate-200 bg-white px-3.5 text-xs text-[#1D1D1F] shadow-none"
                 }
               >
                 {isLoggedIn ? "Dashboard" : "Masuk"}
@@ -170,7 +170,7 @@ export function LandingNavbar({
             <button
               type="button"
               onClick={() => setMobileOpen((prev) => !prev)}
-              className="inline-flex h-8 w-8 items-center justify-center rounded-full text-[#1D1D1F] transition-colors hover:bg-slate-900/5 cursor-pointer"
+              className="inline-flex h-8 w-8 items-center justify-center rounded-full text-[#1D1D1F] transition-colors hover:bg-black/[0.04] cursor-pointer"
               aria-label="Buka menu navigasi"
               aria-expanded={mobileOpen}
             >
@@ -183,9 +183,9 @@ export function LandingNavbar({
           </div>
         </div>
 
-        {/* Mobile Floating Liquid Glass Drawer */}
+        {/* Mobile Frosted Glass Drawer */}
         {mobileOpen && (
-          <div className="liquid-glass animate-menu-down mx-auto mt-2 max-w-6xl rounded-3xl p-4 md:hidden">
+          <div className="animate-menu-down border-t border-slate-200/70 bg-white/95 px-4 py-4 backdrop-blur-xl md:hidden">
             <nav className="space-y-1">
               {NAV_LINKS.map((item) => {
                 const isActive = activeId === item.href;
@@ -197,8 +197,8 @@ export function LandingNavbar({
                     className={cn(
                       "block rounded-xl px-3.5 py-2.5 text-sm transition-colors",
                       isActive
-                        ? "bg-slate-900/5 font-semibold text-[#1D1D1F]"
-                        : "font-medium text-[#6E6E73] hover:bg-slate-900/5 hover:text-[#1D1D1F]"
+                        ? "bg-black/[0.04] font-semibold text-[#1D1D1F]"
+                        : "font-normal text-[#6E6E73] hover:bg-black/[0.04] hover:text-[#1D1D1F]"
                     )}
                   >
                     {item.label}
@@ -207,14 +207,14 @@ export function LandingNavbar({
               })}
             </nav>
 
-            <div className="mt-4 grid grid-cols-2 gap-2.5 border-t border-slate-200/60 pt-4">
+            <div className="mt-4 grid grid-cols-2 gap-2.5 border-t border-slate-200/70 pt-4">
               {isLoggedIn ? (
                 <Link
                   href={dashboardHref}
                   onClick={() => setMobileOpen(false)}
                   className="col-span-2"
                 >
-                  <Button className="w-full rounded-full shadow-none">
+                  <Button className="w-full rounded-full bg-[#1D63EC] text-white shadow-none hover:bg-[#1552CC]">
                     Buka Dashboard
                     <ArrowRight className="h-4 w-4" />
                   </Button>
@@ -224,13 +224,13 @@ export function LandingNavbar({
                   <Link href="/login" onClick={() => setMobileOpen(false)}>
                     <Button
                       variant="outline"
-                      className="w-full rounded-full border-slate-200/80 bg-white/80 text-[#1D1D1F] shadow-none"
+                      className="w-full rounded-full border-slate-200 bg-white text-[#1D1D1F] shadow-none"
                     >
                       Masuk
                     </Button>
                   </Link>
                   <Link href="/register" onClick={() => setMobileOpen(false)}>
-                    <Button className="w-full rounded-full shadow-none">
+                    <Button className="w-full rounded-full bg-[#1D63EC] text-white shadow-none hover:bg-[#1552CC]">
                       Daftar Gratis
                     </Button>
                   </Link>
@@ -240,7 +240,7 @@ export function LandingNavbar({
           </div>
         )}
       </header>
-      <div aria-hidden="true" className="h-18 shrink-0" />
+      <div aria-hidden="true" className="h-14 shrink-0" />
     </>
   );
 }

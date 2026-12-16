@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { CheckCircle2, Clock, Flag, Sparkles } from "lucide-react";
+import { CheckCircle2, Clock, Flag } from "lucide-react";
 
 const SAMPLE_QUESTIONS = [
   {
@@ -53,33 +53,24 @@ export function CatPreviewMockup() {
   const gridItems = Array.from({ length: 20 }, (_, i) => i + 1);
 
   return (
-    <div className="relative mx-auto w-full max-w-xl">
-      {/* Ambient Color Glow di belakang kaca agar refraksi Liquid Glass terlihat */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute -inset-4 -z-10 rounded-[36px] bg-gradient-to-tr from-blue-200/55 via-sky-100/45 to-indigo-200/55 blur-2xl"
-      />
-
-      {/* Outer Liquid Glass Window Shell */}
-      <div className="liquid-glass rounded-[28px] p-2.5 sm:p-3.5">
-        {/* Window Top Bar */}
+    <div className="mx-auto w-full max-w-xl">
+      {/* Crisp Apple Surface Frame (#F5F5F7 + #FFFFFF) */}
+      <div className="rounded-[28px] border border-slate-200/80 bg-[#F5F5F7] p-2.5 sm:p-3.5">
         <div className="mb-2.5 flex items-center justify-between px-2 pt-0.5">
           <div className="flex items-center gap-1.5">
-            <span className="h-2.5 w-2.5 rounded-full bg-rose-400/80" />
-            <span className="h-2.5 w-2.5 rounded-full bg-amber-400/80" />
-            <span className="h-2.5 w-2.5 rounded-full bg-emerald-400/80" />
+            <span className="h-2.5 w-2.5 rounded-full bg-slate-300" />
+            <span className="h-2.5 w-2.5 rounded-full bg-slate-300" />
+            <span className="h-2.5 w-2.5 rounded-full bg-slate-300" />
             <span className="ml-2 text-[11px] font-semibold text-[#6E6E73]">
               Simulasi CAT &bull; Pratinjau Interaktif
             </span>
           </div>
-          <span className="inline-flex items-center gap-1 rounded-full bg-white/80 px-2.5 py-0.5 text-[10px] font-semibold text-[#1D63EC]">
-            <Sparkles className="h-3 w-3" />
+          <span className="rounded-full border border-slate-200/80 bg-white px-2.5 py-0.5 text-[10px] font-semibold text-[#1D63EC]">
             Klik nomor 1–3
           </span>
         </div>
 
-        {/* Inner Crisp Exam Surface */}
-        <div className="space-y-4 rounded-2xl border border-slate-200/70 bg-white/95 p-4 sm:p-5 shadow-[0_8px_24px_rgba(15,23,42,0.04)]">
+        <div className="space-y-4 rounded-2xl border border-slate-200/70 bg-white p-4 sm:p-5 shadow-[0_2px_12px_rgba(15,23,42,0.03)]">
           <div className="flex items-center justify-between border-b border-slate-100 pb-3">
             <div className="flex items-center gap-2">
               <span className="tabular-nums rounded-full bg-blue-50 px-3 py-1 text-[11px] font-bold text-[#1D63EC]">
@@ -110,9 +101,9 @@ export function CatPreviewMockup() {
                   onClick={() =>
                     setPicked((prev) => ({ ...prev, [activeQ]: idx }))
                   }
-                  className={`rounded-xl border px-3.5 py-2.5 text-left text-xs transition-all cursor-pointer ${
+                  className={`rounded-xl border px-3.5 py-2.5 text-left text-xs transition-colors cursor-pointer ${
                     isActive
-                      ? "border-[#1D63EC] bg-blue-50/90 font-semibold text-[#0A2558] shadow-[0_2px_8px_rgba(29,99,236,0.1)]"
+                      ? "border-[#1D63EC] bg-blue-50/80 font-semibold text-[#0A2558]"
                       : "border-slate-200/80 bg-[#F5F5F7]/70 font-medium text-[#6E6E73] hover:bg-[#F5F5F7] hover:text-[#1D1D1F]"
                   }`}
                 >
@@ -159,8 +150,7 @@ export function CatPreviewMockup() {
         </div>
       </div>
 
-      {/* Bottom Floating Liquid Glass Status Pill */}
-      <div className="liquid-glass mt-3 ml-auto flex w-fit items-center gap-2 rounded-full px-3.5 py-1.5 text-[11px] font-semibold text-[#1D1D1F]">
+      <div className="mt-3 ml-auto flex w-fit items-center gap-2 rounded-full border border-slate-200/80 bg-[#F5F5F7] px-3.5 py-1.5 text-[11px] font-semibold text-[#1D1D1F]">
         <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" />
         <span>Auto-save jawaban real-time</span>
       </div>

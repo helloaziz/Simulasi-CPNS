@@ -225,7 +225,7 @@ export default async function LandingPage() {
                 >
                   <Button
                     size="lg"
-                    className="liquid-glass-blue h-11 w-full rounded-full px-7 text-[15px] font-semibold sm:w-auto"
+                    className="h-11 w-full rounded-full bg-[#1D63EC] px-7 text-[15px] font-semibold text-white shadow-none hover:bg-[#1552CC] sm:w-auto"
                   >
                     Mulai Gratis Sekarang
                     <ArrowRight className="h-4 w-4" />
@@ -258,7 +258,7 @@ export default async function LandingPage() {
                   </div>
 
                   {/* Slim Liquid Glass Info Bar di bawah foto (tidak menutupi gambar) */}
-                  <div className="liquid-glass mt-3 flex items-center justify-between gap-2 rounded-2xl px-4 py-2.5 text-[11px]">
+                  <div className="apple-card mt-3 flex items-center justify-between gap-2 rounded-2xl bg-white px-4 py-2.5 text-[11px]">
                     <div className="flex items-center gap-1.5 font-bold text-[#1D1D1F]">
                       <Clock className="h-3.5 w-3.5 text-[#1D63EC]" />
                       <span>110 Soal &bull; 100 Menit</span>
@@ -825,7 +825,7 @@ export default async function LandingPage() {
                           variant={isFeatured ? "outline" : "default"} className={`h-10 w-full rounded-full ${
                             isFeatured
                               ? "border-white bg-white text-[#1D63EC] hover:bg-blue-50 hover:text-[#1552CC]"
-                              : "liquid-glass-blue border-0 font-semibold text-white hover:text-white"
+                              : "bg-[#1D63EC] border-0 font-semibold text-white shadow-none hover:bg-[#1552CC] hover:text-white"
                           }`}
                         >
                           {pkg.is_paid ? (
