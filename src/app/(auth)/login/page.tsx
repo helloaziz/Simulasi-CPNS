@@ -10,7 +10,6 @@ import { BrandLogo } from "@/components/BrandLogo";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
 function LoginForm() {
   const router = useRouter();
@@ -97,32 +96,38 @@ function LoginForm() {
   }
 
   return (
-    <Card className="w-full max-w-md rounded-2xl border-slate-200/80 shadow-[0_14px_38px_rgba(15,23,42,0.06)]">
-      <CardHeader className="space-y-2 px-6 pt-8 pb-4 text-center">
-        <CardTitle className="text-[26px] font-extrabold tracking-tight text-[#0F172A]">
+    <div className="apple-card w-full max-w-[420px] rounded-3xl bg-white p-6 sm:p-8">
+      <div className="space-y-2 text-center">
+        <h1 className="apple-heading text-[26px] font-extrabold text-[#1D1D1F] sm:text-[28px]">
           Masuk ke Simulasi CPNS
-        </CardTitle>
-        <p className="text-sm text-slate-600">
+        </h1>
+        <p className="text-sm leading-relaxed text-[#6E6E73]">
           Lanjutkan latihan soal dan pantau progres belajarmu.
         </p>
-      </CardHeader>
-      <CardContent className="space-y-5 px-6 pb-7">
+      </div>
+
+      <div className="mt-6 space-y-5">
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="space-y-1.5">
-            <Label htmlFor="email">Email</Label>
+            <Label htmlFor="email" className="text-xs font-semibold text-[#1D1D1F]">
+              Email
+            </Label>
             <Input
               id="email"
               type="email"
               autoComplete="email"
-              placeholder="Masukkan Email"
+              placeholder="nama@email.com"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
+              className="h-11 rounded-xl border-slate-200/90 bg-[#F5F5F7]/60 text-sm text-[#1D1D1F] placeholder:text-[#86868B] focus-visible:border-[#1D63EC] focus-visible:bg-white"
               required
             />
           </div>
 
           <div className="space-y-1.5">
-            <Label htmlFor="password">Password</Label>
+            <Label htmlFor="password" className="text-xs font-semibold text-[#1D1D1F]">
+              Password
+            </Label>
             <div className="relative">
               <Input
                 id="password"
@@ -131,13 +136,13 @@ function LoginForm() {
                 placeholder="Masukkan password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                className="pr-10"
+                className="h-11 rounded-xl border-slate-200/90 bg-[#F5F5F7]/60 pr-10 text-sm text-[#1D1D1F] placeholder:text-[#86868B] focus-visible:border-[#1D63EC] focus-visible:bg-white"
                 required
               />
               <button
                 type="button"
                 onClick={() => setShowPassword((prev) => !prev)}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer"
+                className="absolute right-3.5 top-1/2 -translate-y-1/2 text-[#6E6E73] transition-colors hover:text-[#1D1D1F] cursor-pointer"
                 aria-label="Tampilkan atau sembunyikan password"
               >
                 {showPassword ? (
@@ -151,8 +156,7 @@ function LoginForm() {
 
           <Button
             type="submit"
-            className="w-full"
-            size="lg"
+            className="h-11 w-full rounded-full bg-[#1D63EC] text-sm font-semibold text-white shadow-none hover:bg-[#1552CC]"
             disabled={loading || googleLoading}
           >
             {loading ? (
@@ -171,17 +175,17 @@ function LoginForm() {
 
         <div className="relative">
           <div className="absolute inset-0 flex items-center">
-            <span className="w-full border-t border-slate-200" />
+            <span className="w-full border-t border-slate-200/80" />
           </div>
-          <div className="relative flex justify-center text-xs uppercase">
-            <span className="bg-white px-2.5 text-slate-400">atau</span>
+          <div className="relative flex justify-center text-[11px] font-medium uppercase tracking-wider">
+            <span className="bg-white px-3 text-[#86868B]">atau</span>
           </div>
         </div>
 
         <Button
           type="button"
           variant="outline"
-          className="w-full"
+          className="h-11 w-full rounded-full border-slate-200/90 bg-white text-sm font-medium text-[#1D1D1F] shadow-none hover:bg-[#F5F5F7]"
           disabled={loading || googleLoading}
           onClick={handleGoogleLogin}
         >
@@ -199,18 +203,18 @@ function LoginForm() {
               />
               <path
                 fill="#FBBC05"
-                d="M5.03 14.04A7.19 7.19 0 0 1 4.65 12c0-.71.13-1.4.38-2.04V6.82H1.03A12.01 12.01 0 0 0 0 12c0 1.94.46 3.77 1.03 5.18l4-3.14z"
+                d="M5.03 14.01c-.25-.74-.39-1.54-.39-2.36s.14-1.62.39-2.36V6.15H1.03C.37 7.47 0 8.95 0 10.5s.37 3.03 1.03 4.35l4-2.84z"
               />
               <path
                 fill="#EA4335"
-                d="M12 4.75c1.8 0 3.41.62 4.68 1.84l3.51-3.51C18.07 1.19 15.3 0 12 0 7.2 0 3.04 2.82 1.03 6.82l4 3.14c.98-2.94 3.73-5.21 6.97-5.21z"
+                d="M12 4.75c1.79 0 3.41.62 4.68 1.82l3.51-3.51C18.07 1.19 15.3 0 12 0 7.2 0 3.04 2.82 1.03 6.86l4 3.14c.98-2.94 3.73-5.25 6.97-5.25z"
               />
             </svg>
           )}
-          <span>Masuk dengan Google</span>
+          Masuk dengan Google
         </Button>
 
-        <p className="text-center text-sm text-slate-600">
+        <p className="pt-1 text-center text-xs text-[#6E6E73]">
           Belum punya akun?{" "}
           <Link
             href="/register"
@@ -219,20 +223,20 @@ function LoginForm() {
             Daftar Gratis
           </Link>
         </p>
-      </CardContent>
-    </Card>
+      </div>
+    </div>
   );
 }
 
 export default function LoginPage() {
   return (
-    <div className="min-h-screen flex flex-col bg-[#F8FAFC]">
-      <header className="border-b border-slate-200 bg-white">
-        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:px-6">
+    <div className="apple-surface-alt min-h-screen flex flex-col text-[#1D1D1F]">
+      <header className="apple-glass sticky top-0 z-30">
+        <div className="mx-auto flex h-14 max-w-6xl items-center justify-between px-4 sm:px-6">
           <BrandLogo showTagline={false} />
           <Link
             href="/"
-            className="text-sm font-medium text-slate-600 hover:text-[#0A2558]"
+            className="rounded-full px-3.5 py-1.5 text-[13px] font-medium text-[#6E6E73] transition-colors hover:bg-black/[0.04] hover:text-[#1D1D1F]"
           >
             Kembali ke Beranda
           </Link>
@@ -242,15 +246,16 @@ export default function LoginPage() {
       <main className="flex flex-1 flex-col items-center justify-center px-4 py-12">
         <React.Suspense
           fallback={
-            <div className="h-96 w-full max-w-md rounded-xl border border-slate-200 bg-white animate-pulse" />
+            <div className="apple-card h-[430px] w-full max-w-[420px] rounded-3xl bg-white p-8" />
           }
         >
           <LoginForm />
         </React.Suspense>
-        <div className="mt-6 flex items-center gap-2 text-xs text-slate-500">
-          <ShieldCheck className="h-4 w-4 text-[#1D63EC]" />
+
+        <p className="mt-5 inline-flex items-center gap-1.5 text-xs text-[#6E6E73]">
+          <ShieldCheck className="h-3.5 w-3.5 text-[#1D63EC]" />
           <span>Dilindungi autentikasi terenkripsi Supabase</span>
-        </div>
+        </p>
       </main>
     </div>
   );
