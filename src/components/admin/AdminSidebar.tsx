@@ -137,7 +137,7 @@ export function AdminSidebar({
   return (
     <>
       {/* Mobile Top Bar */}
-      <div className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-slate-200 bg-white/85 px-4 backdrop-blur-xl lg:hidden">
+      <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-slate-200 bg-white/85 px-4 backdrop-blur-xl lg:hidden">
         <BrandLogo href="/admin/dashboard" showTagline={false} />
         <div className="flex items-center gap-2">
           <ThemeToggleButton variant="compact" />
@@ -154,7 +154,7 @@ export function AdminSidebar({
             )}
           </button>
         </div>
-      </div>
+      </header>
 
       {/* Mobile Drawer */}
       {mobileOpen && (
