@@ -1,0 +1,132 @@
+name: Load Test (k6 Cloud)
+
+on:
+  workflow_dispatch:
+    inputs:
+      max_vus:
+        description: "Maximum virtual users (VUs)"
+        type: choice
+        options: ["15", "30", "50"]
+        default: "30"
+      simulate_distinct_ips:
+        description: "Simulate distinct X-Forwarded-For IPs (bypass 60 req/min rate limit)"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  k6-ephemeral:
+    name: k6 Ephemeral Container Benchmark
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Build container image (placeholder DB — zero prod quota used)
+        run: docker build -t simulasi-cpns:k6 .
+      - name: Start hardened container on isolated Docker network
+        run: |
+          docker network create k6-net
+          docker run -d \
+            --name simulasi-cpns-k6 \
+            --network k6-net \
+            --cpus="1.0" \
+            --memory="512m" \
+            --read-only \
+            --tmpfs /tmp:uid=1001,gid=1001,mode=1777 \
+            --tmpfs /app/.next/cache:uid=1001,gid=1001,mode=0755 \
+            --cap-drop ALL \
+            --security-opt no-new-privileges:true \
+            -p 127.0.0.1:3000:3000 \
+            simulasi-cpns:k6
+
+          READY=0
+          for i in $(seq 1 20); do
+            if curl -sf --max-time 5 http://127.0.0.1:3000/api/livez >/dev/null; then
+              READY=1
+              echo "Target container ready on attempt $i"
+              break
+            fi
+            sleep 1
+          done
+          test "$READY" -eq 1
+      - name: Run k6 benchmark & write summary
+        env:
+          MAX_VUS: ${{ inputs.max_vus || '30' }}
+          SIMULATE_DISTINCT_IPS: ${{ inputs.simulate_distinct_ips || 'false' }}
+        run: |
+          mkdir -p k6-out && chmod 777 k6-out
+          set +e
+          docker run --rm \
+            --network k6-net \
+            -v "$PWD/scripts/load-test.js:/scripts/load-test.js:ro" \
+            -v "$PWD/k6-out:/out" \
+            -e BASE_URL=http://simulasi-cpns-k6:3000 \
+            -e MAX_VUS="$MAX_VUS" \
+            -e SIMULATE_DISTINCT_IPS="$SIMULATE_DISTINCT_IPS" \
+            -e EXPECT_DEGRADED_HEALTH=true \
+            grafana/k6 run --summary-export=/out/summary.json /scripts/load-test.js
+          K6_EXIT=$?
+          set -e
+
+          python3 - << 'PY' >> "$GITHUB_STEP_SUMMARY"
+          import json, os
+          from pathlib import Path
+
+          p = Path("k6-out/summary.json")
+          max_vus = os.environ["MAX_VUS"]
+          distinct = os.environ["SIMULATE_DISTINCT_IPS"]
+
+          print(f"### k6 Ephemeral Load Test Summary ({max_vus} VUs | distinct_ips={distinct})")
+          print("> Runs against an isolated `1.0` CPU / `512Mi` hardened container with placeholder DB (zero production quota impact).")
+          print()
+
+          if not p.exists():
+              print("No `summary.json` generated.")
+          else:
+              data = json.loads(p.read_text())
+              metrics = data.get("metrics", {})
+
+              def vals(name):
+                  m = metrics.get(name, {})
+                  return m.get("values", m) if isinstance(m, dict) else {}
+
+              def fmt_ms(v):
+                  return f"{v:.1f} ms" if isinstance(v, (int, float)) else "-"
+
+              print("| Metric | Avg | p50 | p90 | p95 | Max |")
+              print("| :--- | :---: | :---: | :---: | :---: | :---: |")
+              for label, key in [
+                  ("Overall `http_req_duration`", "http_req_duration"),
+                  ("`/api/livez` (DB-free)", "http_req_duration{endpoint:livez}"),
+                  ("`/` (home)", "http_req_duration{endpoint:home}"),
+                  ("`/status`", "http_req_duration{endpoint:status}"),
+                  ("`/api/health` (3s fail-fast)", "http_req_duration{endpoint:health}"),
+              ]:
+                  v = vals(key)
+                  if not v:
+                      continue
+                  print(
+                      f"| {label} | {fmt_ms(v.get('avg'))} | {fmt_ms(v.get('med'))} | "
+                      f"{fmt_ms(v.get('p(90)'))} | {fmt_ms(v.get('p(95)'))} | {fmt_ms(v.get('max'))} |"
+                  )
+
+              reqs = vals("http_reqs")
+              failed = vals("http_req_failed")
+              checks = vals("checks")
+              print()
+              print(f"- **Total requests:** `{int(reqs.get('count', 0))}` (`{reqs.get('rate', 0):.2f} req/s`)")
+              print(f"- **Unexpected error rate (`http_req_failed`):** `{failed.get('rate', failed.get('value', 0)) * 100:.2f}%`")
+              if checks:
+                  passes = int(checks.get("passes", 0))
+                  fails = int(checks.get("fails", 0))
+                  print(f"- **Checks passed:** `{passes} / {passes + fails}`")
+          PY
+
+          exit "$K6_EXIT"
+      - name: Container stats & cleanup
+        if: always()
+        run: |
+          docker stats --no-stream simulasi-cpns-k6 || true
+          docker rm -f simulasi-cpns-k6 || true
+          docker network rm k6-net || true

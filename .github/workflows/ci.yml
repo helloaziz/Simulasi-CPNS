@@ -134,7 +134,7 @@ jobs:
 
           ROOT_CODE="$(curl -sS -o /dev/null -w "%{http_code}" --max-time 15 http://127.0.0.1:3000/)"
           STATUS_CODE="$(curl -sS -o /dev/null -w "%{http_code}" --max-time 15 http://127.0.0.1:3000/status)"
-          echo "/ HTTP $ROOT_CODE \vert{} /status HTTP$STATUS_CODE"
+          echo "/ HTTP $ROOT_CODE | /status HTTP $STATUS_CODE"
           test "$ROOT_CODE" = "200"
           test "$STATUS_CODE" = "200"
 
