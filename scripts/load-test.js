@@ -14,8 +14,12 @@ export const options = {
   ],
   thresholds: {
     "http_req_duration{endpoint:livez}": ["p(95)<300"],
-    "http_req_duration{endpoint:home}": ["p(95)<1500"],
-    "http_req_duration{endpoint:status}": ["p(95)<1500"],
+    "http_req_duration{endpoint:home}": [
+      EXPECT_DEGRADED_HEALTH ? "p(95)<4500" : "p(95)<1500",
+    ],
+    "http_req_duration{endpoint:status}": [
+      EXPECT_DEGRADED_HEALTH ? "p(95)<4500" : "p(95)<1500",
+    ],
     "http_req_duration{endpoint:health}": [
       EXPECT_DEGRADED_HEALTH ? "p(95)<4500" : "p(95)<1500",
     ],
