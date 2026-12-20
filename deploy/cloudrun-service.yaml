@@ -15,6 +15,7 @@ spec:
       containerConcurrency: 80
       timeoutSeconds: 60
       containers:
+        # Replace :latest with an immutable tag or SHA digest for production rollouts
         - image: ghcr.io/helloaziz/simulasi-cpns:latest
           ports:
             - name: http1
@@ -38,14 +39,14 @@ spec:
               memory: 512Mi
           startupProbe:
             httpGet:
-              path: /api/health
+              path: /api/livez
               port: 3000
             initialDelaySeconds: 5
             periodSeconds: 10
             failureThreshold: 3
           livenessProbe:
             httpGet:
-              path: /api/health
+              path: /api/livez
               port: 3000
             periodSeconds: 30
             timeoutSeconds: 5

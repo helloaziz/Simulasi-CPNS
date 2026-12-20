@@ -94,21 +94,24 @@ jobs:
 
           READY=0
           for i in $(seq 1 15); do
-            if curl -sf --max-time 15 http://127.0.0.1:3000/ > /dev/null; then
+            if curl -sf --max-time 5 http://127.0.0.1:3000/api/livez > /tmp/livez.json; then
               READY=1
-              echo "Root route ready on attempt $i"
+              echo "/api/livez ready on attempt $i"
               break
             fi
             sleep 1
           done
           if [ "$READY" -ne 1 ]; then
-            echo "Container failed to serve /"
+            echo "Container failed to serve /api/livez"
             docker logs simulasi-cpns-smoke || true
             exit 1
           fi
+          python3 -c 'import json; d=json.load(open("/tmp/livez.json")); assert d.get("status") == "alive"'
 
+          ROOT_CODE="$(curl -sS -o /dev/null -w "%{http_code}" --max-time 15 http://127.0.0.1:3000/)"
           STATUS_CODE="$(curl -sS -o /dev/null -w "%{http_code}" --max-time 15 http://127.0.0.1:3000/status)"
-          echo "/status HTTP $STATUS_CODE"
+          echo "/ HTTP $ROOT_CODE \vert{} /status HTTP$STATUS_CODE"
+          test "$ROOT_CODE" = "200"
           test "$STATUS_CODE" = "200"
 
           HEALTH_CODE="$(curl -sS -o /tmp/health.json -D /tmp/health.headers -w "%{http_code}" --max-time 15 http://127.0.0.1:3000/api/health)"
@@ -141,9 +144,78 @@ jobs:
             simulasi-cpns:ci
 
           python3 -c 'import json; d=json.load(open("sbom.cdx.json")); print("### CycloneDX SBOM Summary\n- Total components indexed: **" + str(len(d.get("components", []))) + "**")' >> "$GITHUB_STEP_SUMMARY"
-      - name: Collect smoke test logs on failure
+      - name: Ephemeral kind cluster smoke test (deploy/k8s-deployment.yaml)
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          if ! command -v kind >/dev/null 2>&1; then
+            KIND_URL="$(curl -fsSL -H "Authorization: Bearer ${GITHUB_TOKEN}" \
+              https://api.github.com/repos/kubernetes-sigs/kind/releases/latest \
+              | python3 -c 'import sys,json; assets=json.load(sys.stdin)["assets"]; print(next(a["browser_download_url"] for a in assets if a["name"]=="kind-linux-amd64"))')"
+            # Note: consider pinning release tag + SHA-256 once validated in CI
+            curl -fsSL "$KIND_URL" -o /tmp/kind
+            sudo install -m 0755 /tmp/kind /usr/local/bin/kind
+          fi
+
+          kind version
+          kubectl version --client
+
+          kind create cluster --name ci-smoke --wait 90s
+          kind load docker-image simulasi-cpns:ci --name ci-smoke
+
+          kubectl create secret generic simulasi-cpns-secrets \
+            --from-literal=NODE_ENV=production
+
+          python3 -c '
+          s = open("deploy/k8s-deployment.yaml").read()
+          old = "image: ghcr.io/helloaziz/simulasi-cpns:latest"
+          assert old in s, "Expected image tag not found"
+          print(s.replace(old, "image: simulasi-cpns:ci\n          imagePullPolicy: Never", 1), end="")
+          ' | kubectl apply -f -
+
+          kubectl rollout status deployment/simulasi-cpns-web --timeout=120s
+          kubectl get pods -l app=simulasi-cpns -o wide
+
+          POD_UID="$(kubectl exec deploy/simulasi-cpns-web -- id -u)"
+          echo "K8s Pod UID: $POD_UID"
+          test "$POD_UID" = "1001"
+
+          kubectl port-forward svc/simulasi-cpns-web 18080:80 >/tmp/pf.log 2>&1 &
+          PF_PID=$!
+          trap 'kill "$PF_PID" 2>/dev/null || true' EXIT
+
+          READY=0
+          for i in $(seq 1 15); do
+            if curl -sf --max-time 5 http://127.0.0.1:18080/api/livez > /tmp/k8s-livez.json; then
+              READY=1
+              break
+            fi
+            sleep 1
+          done
+          test "$READY" -eq 1
+          python3 -c 'import json; d=json.load(open("/tmp/k8s-livez.json")); assert d.get("status") == "alive"'
+
+          K8S_ROOT="$(curl -sS -o /dev/null -w "%{http_code}" --max-time 15 http://127.0.0.1:18080/)"
+          K8S_HEALTH="$(curl -sS -o /tmp/k8s-health.json -D /tmp/k8s-health.headers -w "%{http_code}" --max-time 15 http://127.0.0.1:18080/api/health)"
+          echo "K8s Service / HTTP $K8S_ROOT | /api/health HTTP $K8S_HEALTH"
+          test "$K8S_ROOT" = "200"
+          test "$K8S_HEALTH" = "200" -o "$K8S_HEALTH" = "503"
+          grep -qi "^x-request-id:" /tmp/k8s-health.headers
+          python3 -c 'import json; d=json.load(open("/tmp/k8s-health.json")); assert "status" in d'
+      - name: Collect smoke & kind diagnostics on failure
         if: failure()
-        run: docker logs simulasi-cpns-smoke || true
-      - name: Cleanup smoke container
+        run: |
+          docker logs simulasi-cpns-smoke || true
+          if command -v kind >/dev/null 2>&1 && kind get clusters 2>/dev/null | grep -qx ci-smoke; then
+            kubectl get pods -l app=simulasi-cpns -o wide || true
+            kubectl describe pods -l app=simulasi-cpns || true
+            kubectl logs -l app=simulasi-cpns --tail=100 || true
+            cat /tmp/pf.log || true
+          fi
+      - name: Cleanup smoke container & kind cluster
         if: always()
-        run: docker rm -f simulasi-cpns-smoke || true
+        run: |
+          docker rm -f simulasi-cpns-smoke || true
+          if command -v kind >/dev/null 2>&1; then
+            kind delete cluster --name ci-smoke 2>/dev/null || true
+          fi

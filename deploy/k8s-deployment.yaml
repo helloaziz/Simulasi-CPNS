@@ -49,21 +49,22 @@ spec:
               mountPath: /tmp
             - name: next-cache
               mountPath: /app/.next/cache
-          # Keep deep DB check on readiness only; swap liveness to /api/livez once added
+          # Keep kubelet probes DB-free (/api/livez) to avoid Supabase quota burn and cascading restarts;
+          # external synthetic monitor polls /api/health for deep DB checks.
           readinessProbe:
             httpGet:
-              path: /api/health
+              path: /api/livez
               port: 3000
             initialDelaySeconds: 5
             periodSeconds: 10
             timeoutSeconds: 5
           livenessProbe:
             httpGet:
-              path: /
+              path: /api/livez
               port: 3000
             initialDelaySeconds: 15
             periodSeconds: 30
-            timeoutSeconds: 10
+            timeoutSeconds: 5
             failureThreshold: 3
       volumes:
         - name: tmp
