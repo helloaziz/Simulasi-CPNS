@@ -49,10 +49,101 @@ jobs:
           NEXT_PUBLIC_SUPABASE_ANON_KEY: example-anon-key
         run: npm run build
 
+  iac-and-k8s-scan:
+    name: K8s & Misconfig Scan
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Validate Kubernetes manifests (kubeconform)
+        run: |
+          docker run --rm -i ghcr.io/yannh/kubeconform \
+            -strict -summary - < deploy/k8s-deployment.yaml
+      - name: Scan deploy manifests & Dockerfile (Trivy config)
+        run: |
+          echo "### Trivy Misconfiguration Scan (HIGH, CRITICAL)" >> "$GITHUB_STEP_SUMMARY"
+          echo '```text' >> "$GITHUB_STEP_SUMMARY"
+          docker run --rm -v "$PWD:/work:ro" ghcr.io/aquasecurity/trivy \
+            config --severity HIGH,CRITICAL --exit-code 0 /work/deploy | tee -a "$GITHUB_STEP_SUMMARY"
+          docker run --rm -v "$PWD:/work:ro" ghcr.io/aquasecurity/trivy \
+            config --severity HIGH,CRITICAL --exit-code 0 /work/Dockerfile | tee -a "$GITHUB_STEP_SUMMARY"
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+
   docker-build:
     name: Container Image Reproducibility
     runs-on: ubuntu-latest
     needs: quality-and-build
     steps:
       - uses: actions/checkout@v7
-      - run: docker build -t simulasi-cpns:ci .
+      - name: Build container image
+        run: docker build -t simulasi-cpns:ci .
+      - name: Hardened container smoke test (non-root + read-only FS)
+        run: |
+          docker run -d \
+            --name simulasi-cpns-smoke \
+            --read-only \
+            --tmpfs /tmp:uid=1001,gid=1001,mode=1777 \
+            --tmpfs /app/.next/cache:uid=1001,gid=1001,mode=0755 \
+            --cap-drop ALL \
+            --security-opt no-new-privileges:true \
+            -p 127.0.0.1:3000:3000 \
+            simulasi-cpns:ci
+
+          CONTAINER_UID="$(docker exec simulasi-cpns-smoke id -u)"
+          echo "Container UID: $CONTAINER_UID"
+          test "$CONTAINER_UID" = "1001"
+
+          READY=0
+          for i in $(seq 1 15); do
+            if curl -sf --max-time 15 http://127.0.0.1:3000/ > /dev/null; then
+              READY=1
+              echo "Root route ready on attempt $i"
+              break
+            fi
+            sleep 1
+          done
+          if [ "$READY" -ne 1 ]; then
+            echo "Container failed to serve /"
+            docker logs simulasi-cpns-smoke || true
+            exit 1
+          fi
+
+          STATUS_CODE="$(curl -sS -o /dev/null -w "%{http_code}" --max-time 15 http://127.0.0.1:3000/status)"
+          echo "/status HTTP $STATUS_CODE"
+          test "$STATUS_CODE" = "200"
+
+          HEALTH_CODE="$(curl -sS -o /tmp/health.json -D /tmp/health.headers -w "%{http_code}" --max-time 15 http://127.0.0.1:3000/api/health)"
+          echo "/api/health HTTP $HEALTH_CODE"
+          cat /tmp/health.json && echo
+          test "$HEALTH_CODE" = "200" -o "$HEALTH_CODE" = "503"
+          grep -qi "^x-request-id:" /tmp/health.headers
+          python3 -c 'import json; d=json.load(open("/tmp/health.json")); assert "status" in d'
+      - name: Scan image CVEs & generate CycloneDX SBOM (Trivy)
+        run: |
+          echo "### Trivy Image Vulnerability Scan (HIGH, CRITICAL)" >> "$GITHUB_STEP_SUMMARY"
+          echo '```text' >> "$GITHUB_STEP_SUMMARY"
+          docker run --rm \
+            -v /var/run/docker.sock:/var/run/docker.sock \
+            ghcr.io/aquasecurity/trivy image \
+            --scanners vuln \
+            --severity HIGH,CRITICAL \
+            --ignore-unfixed \
+            --exit-code 0 \
+            --format table \
+            simulasi-cpns:ci | tee -a "$GITHUB_STEP_SUMMARY"
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+
+          docker run --rm \
+            -v /var/run/docker.sock:/var/run/docker.sock \
+            -v "$PWD:/work" \
+            ghcr.io/aquasecurity/trivy image \
+            --format cyclonedx \
+            --output /work/sbom.cdx.json \
+            simulasi-cpns:ci
+
+          python3 -c 'import json; d=json.load(open("sbom.cdx.json")); print("### CycloneDX SBOM Summary\n- Total components indexed: **" + str(len(d.get("components", []))) + "**")' >> "$GITHUB_STEP_SUMMARY"
+      - name: Collect smoke test logs on failure
+        if: failure()
+        run: docker logs simulasi-cpns-smoke || true
+      - name: Cleanup smoke container
+        if: always()
+        run: docker rm -f simulasi-cpns-smoke || true
