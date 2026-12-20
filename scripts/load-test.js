@@ -4,6 +4,7 @@ import { check, group, sleep } from "k6";
 const BASE_URL = __ENV.BASE_URL || "http://127.0.0.1:3000";
 const MAX_VUS = Number(__ENV.MAX_VUS || 30);
 const SIMULATE_DISTINCT_IPS = __ENV.SIMULATE_DISTINCT_IPS === "true";
+const EXPECT_DEGRADED_HEALTH = __ENV.EXPECT_DEGRADED_HEALTH === "true";
 
 export const options = {
   stages: [
@@ -12,7 +13,12 @@ export const options = {
     { duration: "20s", target: 0 },
   ],
   thresholds: {
-    http_req_duration: ["p(95)<1500"],
+    "http_req_duration{endpoint:livez}": ["p(95)<300"],
+    "http_req_duration{endpoint:home}": ["p(95)<1500"],
+    "http_req_duration{endpoint:status}": ["p(95)<1500"],
+    "http_req_duration{endpoint:health}": [
+      EXPECT_DEGRADED_HEALTH ? "p(95)<4500" : "p(95)<1500",
+    ],
     http_req_failed: ["rate<0.02"],
   },
 };
@@ -29,9 +35,24 @@ function buildHeaders(extra = {}) {
 
 export default function () {
   const headers = buildHeaders();
-  const healthExpected = SIMULATE_DISTINCT_IPS
-    ? http.expectedStatuses(200)
-    : http.expectedStatuses(200, 429);
+  const allowedHealthStatuses = EXPECT_DEGRADED_HEALTH
+    ? SIMULATE_DISTINCT_IPS
+      ? [200, 503]
+      : [200, 429, 503]
+    : SIMULATE_DISTINCT_IPS
+      ? [200]
+      : [200, 429];
+  const healthExpected = http.expectedStatuses(...allowedHealthStatuses);
+
+  group("livez_probe", () => {
+    const livezRes = http.get(`${BASE_URL}/api/livez`, {
+      headers,
+      tags: { endpoint: "livez" },
+    });
+    check(livezRes, {
+      "livez status 200": (r) => r.status === 200,
+    });
+  });
 
   group("public_pages", () => {
     const homeRes = http.get(`${BASE_URL}/`, {
@@ -58,10 +79,7 @@ export default function () {
       tags: { endpoint: "health" },
     });
     check(healthRes, {
-      "health status expected": (r) =>
-        SIMULATE_DISTINCT_IPS
-          ? r.status === 200
-          : r.status === 200 || r.status === 429,
+      "health status expected": (r) => allowedHealthStatuses.includes(r.status),
       "health has request id": (r) =>
         Boolean(r.headers["X-Request-Id"] || r.headers["x-request-id"]),
     });
