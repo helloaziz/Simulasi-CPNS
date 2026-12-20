@@ -51,5 +51,5 @@ docker run --rm -i \
 - **Temuan SRE & Tindak Lanjut:**
   - **Bukan bottleneck CPU/RAM:** Memori container sangat rendah (`56.97MiB`), namun terjadi efek *fail-slow* saat Supabase tidak terjangkau karena tiap request menunggu ~`8–9s` hingga timeout/fallback sebelum mengembalikan respons.
   - **Degradasi terkendali:** `/` dan `/status` tidak crash (`200`), sedangkan `/api/health` tetap membalas `503` beserta `x-request-id`. Karena throughput tertahan di `1.32 req/s`, rate limiter `429` belum tersentuh.
-  - **Opsi perbaikan lanjutan:** Tambahkan timeout eksplisit yang lebih pendek (mis. `AbortSignal.timeout`) pada fetch upstream di `/api/health` dan halaman server agar kegagalan koneksi gagal cepat (*fail-fast*).
+  - **Status tindak lanjut:** `AbortSignal.timeout(3000)` sudah diterapkan di `src/app/api/health/route.ts`, endpoint ringan `/api/livez` (bebas DB) sudah ditambahkan untuk probe container/K8s/Cloud Run, dan benchmark cloud tersedia lewat `.github/workflows/load-test-k6.yml`.
   - **Langkah validasi berikutnya:** Jalankan ulang skenario `30` & `50 VUs` saat env staging/lokal terhubung ke instance Supabase uji (non-produksi) untuk mengukur latensi dan efektivitas rate limiter `429` yang sebenarnya.
