@@ -33,6 +33,7 @@ docker run --rm -i \
 | Tanggal | Skenario | Max VUs | `p50` | `p95` | Throughput (req/s) | Error Rate | Bottleneck / Catatan |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | 2026-12-14 | Single IP (`/` + `/status` + `/api/health`) — **baseline lokal `.env.example` (tanpa DB live)** | 30 | `12s` | `17.99s` | `1.32 req/s` (`141` req / `1m46.8s`) | `31.91%` (`45/141`) | Seluruh error berasal dari `/api/health` (`503`, `TypeError: fetch failed`); `/` & `/status` tetap `200` dengan `x-request-id` |
+| 2026-12-20 | Single IP (`k6` Cloud Runner, `/api/livez` + `/` + `/status` + `/api/health`) — **placeholder DB** | 30 | `7.06s` (overall) / **`4.64ms`** (`/api/livez`) | `7.11s` (overall) / **`12.61ms`** (`/api/livez`) | `3.11 req/s` (`304` req / `1m37.7s`) | `0.00%` (`0/304` unexpected; exit `99` latency threshold) | Checks `380/380` (`100%`). `/`, `/status`, dan `/api/health` tertahan seragam di `7.05–7.15s` meskipun `/api/health` & `/status` sudah memakai `AbortSignal.timeout(3000)` — memicu patch `AbortSignal.any` + `Promise.race` (`3.2s`/`3.5s`) |
 | - | Distinct IPs (`SIMULATE_DISTINCT_IPS=true`) | 50 | - | - | - | - | Belum dijalankan (ditunda hingga dijalankan terhadap DB staging/lokal live agar tidak sekadar mengantre timeout placeholder) |
 
 ### Detail Baseline Lokal (2026-12-14)
@@ -53,3 +54,14 @@ docker run --rm -i \
   - **Degradasi terkendali:** `/` dan `/status` tidak crash (`200`), sedangkan `/api/health` tetap membalas `503` beserta `x-request-id`. Karena throughput tertahan di `1.32 req/s`, rate limiter `429` belum tersentuh.
   - **Status tindak lanjut:** `AbortSignal.timeout(3000)` sudah diterapkan di `src/app/api/health/route.ts`, endpoint ringan `/api/livez` (bebas DB) sudah ditambahkan untuk probe container/K8s/Cloud Run, dan benchmark cloud tersedia lewat `.github/workflows/load-test-k6.yml`.
   - **Langkah validasi berikutnya:** Jalankan ulang skenario `30` & `50 VUs` saat env staging/lokal terhubung ke instance Supabase uji (non-produksi) untuk mengukur latensi dan efektivitas rate limiter `429` yang sebenarnya.
+
+### Hasil Cloud Runner Baseline (2026-12-20 UTC / 2026-12-21 WIB)
+
+- **Run:** GitHub Actions `Load Test (k6 Cloud)` (`30 VUs`, `1.0` CPU / `512Mi` RAM, container hardened `non-root` + `read-only` FS, DB placeholder).
+- **Perbandingan terhadap baseline lokal `2026-12-14`:** `p50` overall turun `12s` -> `7.06s`, `p95` turun `17.99s` -> `7.11s`, `max` turun `20.17s` -> `7.34s`, throughput naik `1.32` -> `3.11 req/s` (`304` request, `76` iterasi selesai, `0` terinterupsi).
+- **Breakdown per endpoint:**
+  - `/api/livez` (DB-free): avg `6.62ms` · min `2.99ms` · `p50` **`4.64ms`** · `p90` `8.89ms` · `p95` **`12.61ms`** · max `73.12ms` (lolos `<300ms`)
+  - `/api/health`: avg `6.78s` · min `3.04ms` (hit rate limiter `429`) · `p50` `7.05s` · `p95` `7.09s` · max `7.15s`
+  - `/`: avg `7.09s` · min `7.04s` · `p50` `7.08s` · `p95` `7.15s` · max `7.34s`
+  - `/status`: avg `7.07s` · min `7.03s` · `p50` `7.06s` · `p95` `7.12s` · max `7.17s`
+- **Tindak lanjut (Tahap 5A):** Menambahkan `AbortSignal.any` + `Promise.race` (`3.2s` di `/api/health` & `/status`, `3.5s` di `/`) serta diagnostik `curl` tunggal di `.github/workflows/load-test-k6.yml` untuk memverifikasi apakah `7.05s` berasal dari DNS `getaddrinfo` di `musl`/Alpine atau `init.signal` pada `fetch`.

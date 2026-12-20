@@ -23,14 +23,24 @@ async function runLiveProbe() {
     const supabase = createClient(url, anonKey, {
       auth: { persistSession: false },
       global: {
-        fetch: (input, init) =>
-          fetch(input, {
-            ...init,
-            signal: init?.signal ?? AbortSignal.timeout(3000),
-          }),
+        fetch: (input, init) => {
+          const timeoutSignal = AbortSignal.timeout(3000);
+          const signal = init?.signal ? AbortSignal.any([init.signal, timeoutSignal]) : timeoutSignal;
+          return fetch(input, { ...init, signal });
+        },
       },
     });
-    const { count, error } = await supabase.from("packages").select("id", { count: "exact", head: true }).eq("is_published", true);
+    const queryPromise = Promise.resolve(
+      supabase.from("packages").select("id", { count: "exact", head: true }).eq("is_published", true)
+    );
+    queryPromise.catch(() => {});
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const timeoutPromise = new Promise<never>((_, reject) => {
+      timer = setTimeout(() => reject(new Error("Database probe timeout (>3200ms)")), 3200);
+    });
+    const { count, error } = await Promise.race([queryPromise, timeoutPromise]).finally(() => {
+      if (timer) clearTimeout(timer);
+    });
     const dbLatencyMs = Date.now() - t0;
     if (error) return { dbStatus: "down" as const, dbLatencyMs, publishedPackages: 0, checkedAt: new Date().toISOString() };
     return { dbStatus: dbLatencyMs >= 800 ? ("degraded" as const) : ("up" as const), dbLatencyMs, publishedPackages: count ?? 0, checkedAt: new Date().toISOString() };

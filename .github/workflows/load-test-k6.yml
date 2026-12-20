@@ -50,6 +50,11 @@ jobs:
             sleep 1
           done
           test "$READY" -eq 1
+          echo "=== Baseline single-request diagnostics ==="
+          curl -sS -w "\n/api/livez HTTP=%{http_code} TIME=%{time_total}s\n" http://127.0.0.1:3000/api/livez
+          curl -sS -w "\n/api/health HTTP=%{http_code} TIME=%{time_total}s\n" http://127.0.0.1:3000/api/health || true
+          curl -sS -o /dev/null -w "/ HTTP=%{http_code} TIME=%{time_total}s\n" http://127.0.0.1:3000/
+          curl -sS -o /dev/null -w "/status HTTP=%{http_code} TIME=%{time_total}s\n" http://127.0.0.1:3000/status
       - name: Run k6 benchmark & write summary
         env:
           MAX_VUS: ${{ inputs.max_vus || '30' }}

@@ -130,7 +130,7 @@ export default async function LandingPage() {
   ) {
     try {
       const supabase = await createClient();
-      const [sessionRes, pkgRes, countRes, settingsRes] = await Promise.all([
+      const dataPromise = Promise.all([
         getCurrentSession(),
         supabase
           .from("packages")
@@ -142,6 +142,17 @@ export default async function LandingPage() {
         supabase.rpc("get_package_question_counts"),
         supabase.from("payment_settings").select("*").eq("id", 1).single(),
       ]);
+      dataPromise.catch(() => {});
+      let timer: ReturnType<typeof setTimeout> | undefined;
+      const timeoutPromise = new Promise<never>((_, reject) => {
+        timer = setTimeout(() => reject(new Error("Landing SSR data timeout (>3500ms)")), 3500);
+      });
+      const [sessionRes, pkgRes, countRes, settingsRes] = await Promise.race([
+        dataPromise,
+        timeoutPromise,
+      ]).finally(() => {
+        if (timer) clearTimeout(timer);
+      });
 
       session = sessionRes;
       publishedPackages = (pkgRes.data as Package[]) ?? [];
