@@ -68,6 +68,30 @@ jobs:
             config --severity HIGH,CRITICAL --exit-code 0 /work/Dockerfile | tee -a "$GITHUB_STEP_SUMMARY"
           echo '```' >> "$GITHUB_STEP_SUMMARY"
 
+  terraform-validate:
+    name: IaC Validation (Terraform)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Scan Terraform blueprint (Trivy config)
+        run: |
+          echo "### Terraform Misconfiguration Scan (HIGH, CRITICAL)" >> "$GITHUB_STEP_SUMMARY"
+          echo '```text' >> "$GITHUB_STEP_SUMMARY"
+          docker run --rm -v "$PWD:/work:ro" ghcr.io/aquasecurity/trivy \
+            config --severity HIGH,CRITICAL --exit-code 0 /work/infra/terraform | tee -a "$GITHUB_STEP_SUMMARY"
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+      - name: Format check & validate Terraform (no backend / $0)
+        run: |
+          docker run --rm -v "$PWD/infra/terraform:/work" -w /work hashicorp/terraform:latest \
+            fmt -check -diff -recursive
+          docker run --rm -v "$PWD/infra/terraform:/work" -w /work hashicorp/terraform:latest \
+            init -backend=false -input=false
+          docker run --rm -v "$PWD/infra/terraform:/work" -w /work hashicorp/terraform:latest \
+            validate
+      - name: Lint Terraform (tflint)
+        run: |
+          docker run --rm -v "$PWD/infra/terraform:/data" ghcr.io/terraform-linters/tflint --recursive
+
   docker-build:
     name: Container Image Reproducibility
     runs-on: ubuntu-latest
