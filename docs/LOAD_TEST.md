@@ -34,6 +34,7 @@ docker run --rm -i \
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | 2026-12-14 | Single IP (`/` + `/status` + `/api/health`) — **baseline lokal `.env.example` (tanpa DB live)** | 30 | `12s` | `17.99s` | `1.32 req/s` (`141` req / `1m46.8s`) | `31.91%` (`45/141`) | Seluruh error berasal dari `/api/health` (`503`, `TypeError: fetch failed`); `/` & `/status` tetap `200` dengan `x-request-id` |
 | 2026-12-20 | Single IP (`k6` Cloud Runner, `/api/livez` + `/` + `/status` + `/api/health`) — **placeholder DB** | 30 | `7.06s` (overall) / **`4.64ms`** (`/api/livez`) | `7.11s` (overall) / **`12.61ms`** (`/api/livez`) | `3.11 req/s` (`304` req / `1m37.7s`) | `0.00%` (`0/304` unexpected; exit `99` latency threshold) | Checks `380/380` (`100%`). `/`, `/status`, dan `/api/health` tertahan seragam di `7.05–7.15s` meskipun `/api/health` & `/status` sudah memakai `AbortSignal.timeout(3000)` — memicu patch `AbortSignal.any` + `Promise.race` (`3.2s`/`3.5s`) |
+| 2026-12-21 | Single IP (`k6` Cloud Runner `#2`, post-`Promise.race`) — **placeholder DB** | 30 | **`3.2s`** (overall) / **`3.93ms`** (`/api/livez`) | **`3.52s`** (overall) / **`8.33ms`** (`/api/livez`) | **`6.20 req/s`** (`552` req / `1m29.0s`) | `0.00%` (`0/552` unexpected; **PASS**) | Checks `690/690` (`100%`). `p50` `-54.7%`, `p95` `-50.5%`, throughput `~2.0x` vs Cloud `#1`; `health` `3.2s`, `status` `3.22s`, `home` `3.52s` |
 | - | Distinct IPs (`SIMULATE_DISTINCT_IPS=true`) | 50 | - | - | - | - | Belum dijalankan (ditunda hingga dijalankan terhadap DB staging/lokal live agar tidak sekadar mengantre timeout placeholder) |
 
 ### Detail Baseline Lokal (2026-12-14)
@@ -65,3 +66,18 @@ docker run --rm -i \
   - `/`: avg `7.09s` · min `7.04s` · `p50` `7.08s` · `p95` `7.15s` · max `7.34s`
   - `/status`: avg `7.07s` · min `7.03s` · `p50` `7.06s` · `p95` `7.12s` · max `7.17s`
 - **Tindak lanjut (Tahap 5A):** Menambahkan `AbortSignal.any` + `Promise.race` (`3.2s` di `/api/health` & `/status`, `3.5s` di `/`) serta diagnostik `curl` tunggal di `.github/workflows/load-test-k6.yml` untuk memverifikasi apakah `7.05s` berasal dari DNS `getaddrinfo` di `musl`/Alpine atau `init.signal` pada `fetch`.
+
+### Hasil Cloud Runner Post-Patch (`2026-12-21` WIB)
+
+- **Run:** GitHub Actions `Load Test (k6 Cloud)` (`run 50700751519`, `30 VUs`, `1.0` CPU / `512Mi` RAM, hardened `non-root` + `read-only` FS, DB placeholder) — **PASS** dalam `2m 58s` (`running 1m29.0s`, `138` iterasi selesai, `0` terinterupsi).
+- **Breakdown per endpoint:**
+  - `/api/livez` (DB-free): avg `4.45ms` · min `2.58ms` · `p50` **`3.93ms`** · `p90` `6.35ms` · `p95` **`8.33ms`** · max `17.07ms` (threshold `<300ms` PASS)
+  - `/api/health`: avg `3.2s` · min `3.2s` · `p50` `3.2s` · `p90` `3.2s` · `p95` **`3.2s`** · max `3.23s` (threshold `<4500ms` PASS)
+  - `/status`: avg `3.21s` · min `3.2s` · `p50` `3.2s` · `p90` `3.21s` · `p95` **`3.22s`** · max `3.22s` (threshold `<4500ms` PASS)
+  - `/`: avg `3.52s` · min `3.51s` · `p50` `3.51s` · `p90` `3.52s` · `p95` **`3.52s`** · max `3.56s` (threshold `<4500ms` PASS)
+  - Overall `http_req_duration`: avg `2.48s` · min `2.58ms` · `p50` `3.2s` · `p90` `3.52s` · `p95` `3.52s` · max `3.56s`
+  - **Checks & throughput:** `690/690` (`100.00%`, `7.75/s`), `552` HTTP req (`6.20 req/s`), `0.00%` `http_req_failed`, `iteration_duration` avg `10.94s` (`p95 10.96s`), data received `22 MB` (`249 kB/s`) / sent `62 kB` (`693 B/s`).
+- **Perbandingan delta:**
+  - vs Cloud `#1` (`2026-12-20`): `p50` `7.06s` -> `3.2s` (`-54.7%`), `p95` `7.11s` -> `3.52s` (`-50.5%`), `max` `7.34s` -> `3.56s` (`-51.5%`), `iteration_duration` avg `21.95s` -> `10.94s` (`-50.2%`), throughput `3.11` -> `6.20 req/s` (`~2.0x`), `/api/livez` `p95` `12.61ms` -> `8.33ms` (`-33.9%`).
+  - vs baseline lokal (`2026-12-14`): `p50` `12s` -> `3.2s` (`-73.3%`), `p95` `17.99s` -> `3.52s` (`-80.4%`), `max` `20.17s` -> `3.56s` (`-82.4%`), throughput `1.32` -> `6.20 req/s` (`~4.7x`).
+- **Catatan teknis:** Ketiga endpoint yang menyentuh DB berhenti rapat di `3.20–3.23s` dan `3.51–3.56s`, mengonfirmasi `Promise.race` benar-benar menjadi hard deadline yang mencegah hang ~`7.05s` ketika upstream DB/DNS bermasalah. Di Cloud `#2`, `/api/health` mencatat `min=3.2s` (tidak terlihat respons instan ~`3ms` seperti `min=3.04ms` di Cloud `#1`); perilaku rate limiter `429` pada mode container tanpa reverse proxy layak dicek pada iterasi berikutnya.
