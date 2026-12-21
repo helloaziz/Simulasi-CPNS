@@ -35,7 +35,7 @@ docker run --rm -i \
 | 2026-12-14 | Single IP (`/` + `/status` + `/api/health`) — **baseline lokal `.env.example` (tanpa DB live)** | 30 | `12s` | `17.99s` | `1.32 req/s` (`141` req / `1m46.8s`) | `31.91%` (`45/141`) | Seluruh error berasal dari `/api/health` (`503`, `TypeError: fetch failed`); `/` & `/status` tetap `200` dengan `x-request-id` |
 | 2026-12-20 | Single IP (`k6` Cloud Runner, `/api/livez` + `/` + `/status` + `/api/health`) — **placeholder DB** | 30 | `7.06s` (overall) / **`4.64ms`** (`/api/livez`) | `7.11s` (overall) / **`12.61ms`** (`/api/livez`) | `3.11 req/s` (`304` req / `1m37.7s`) | `0.00%` (`0/304` unexpected; exit `99` latency threshold) | Checks `380/380` (`100%`). `/`, `/status`, dan `/api/health` tertahan seragam di `7.05–7.15s` meskipun `/api/health` & `/status` sudah memakai `AbortSignal.timeout(3000)` — memicu patch `AbortSignal.any` + `Promise.race` (`3.2s`/`3.5s`) |
 | 2026-12-21 | Single IP (`k6` Cloud Runner `#2`, post-`Promise.race`) — **placeholder DB** | 30 | **`3.2s`** (overall) / **`3.93ms`** (`/api/livez`) | **`3.52s`** (overall) / **`8.33ms`** (`/api/livez`) | **`6.20 req/s`** (`552` req / `1m29.0s`) | `0.00%` (`0/552` unexpected; **PASS**) | Checks `690/690` (`100%`). `p50` `-54.7%`, `p95` `-50.5%`, throughput `~2.0x` vs Cloud `#1`; `health` `3.2s`, `status` `3.22s`, `home` `3.52s` |
-| - | Distinct IPs (`SIMULATE_DISTINCT_IPS=true`) | 50 | - | - | - | - | Belum dijalankan (ditunda hingga dijalankan terhadap DB staging/lokal live agar tidak sekadar mengantre timeout placeholder) |
+| 2026-12-21 | Distinct IPs (`k6` Cloud Runner `#3`, `SIMULATE_DISTINCT_IPS=true`) — **placeholder DB** | 50 | **`3.2s`** (overall) / **`2.91ms`** (`/api/livez`) | **`3.51s`** (overall) / **`5.85ms`** (`/api/livez`) | **`10.32 req/s`** (`920` req / `1m29.2s`) | `0.00%` (`0/920` unexpected; **PASS**) | Checks `1150/1150` (`100%`). Post-test snapshot: `83.81 MiB / 512 MiB` RAM (`16.37%`), `0.40%` CPU. Scaling `30→50 VUs`: throughput **`+66.3%`** linear, `p95` flat | 50 | - | - | - | - | Belum dijalankan (ditunda hingga dijalankan terhadap DB staging/lokal live agar tidak sekadar mengantre timeout placeholder) |
 
 ### Detail Baseline Lokal (2026-12-14)
 
@@ -81,3 +81,21 @@ docker run --rm -i \
   - vs Cloud `#1` (`2026-12-20`): `p50` `7.06s` -> `3.2s` (`-54.7%`), `p95` `7.11s` -> `3.52s` (`-50.5%`), `max` `7.34s` -> `3.56s` (`-51.5%`), `iteration_duration` avg `21.95s` -> `10.94s` (`-50.2%`), throughput `3.11` -> `6.20 req/s` (`~2.0x`), `/api/livez` `p95` `12.61ms` -> `8.33ms` (`-33.9%`).
   - vs baseline lokal (`2026-12-14`): `p50` `12s` -> `3.2s` (`-73.3%`), `p95` `17.99s` -> `3.52s` (`-80.4%`), `max` `20.17s` -> `3.56s` (`-82.4%`), throughput `1.32` -> `6.20 req/s` (`~4.7x`).
 - **Catatan teknis:** Ketiga endpoint yang menyentuh DB berhenti rapat di `3.20–3.23s` dan `3.51–3.56s`, mengonfirmasi `Promise.race` benar-benar menjadi hard deadline yang mencegah hang ~`7.05s` ketika upstream DB/DNS bermasalah. Di Cloud `#2`, `/api/health` mencatat `min=3.2s` (tidak terlihat respons instan ~`3ms` seperti `min=3.04ms` di Cloud `#1`); perilaku rate limiter `429` pada mode container tanpa reverse proxy layak dicek pada iterasi berikutnya.
+
+### Hasil Cloud Runner Distinct IPs — `50 VUs` (`2026-12-21` WIB)
+
+- **Commit:** `427816c` (`max_vus: 50`, `simulate_distinct_ips: true`, `1.0` CPU / `512Mi` RAM, hardened `non-root` + `read-only` FS, placeholder DB) — **PASS** (`running 1m29.2s`, `230` iterasi selesai, `0` terinterupsi).
+- **Single-request diagnostics (pre-ramp):**
+  - `/api/livez`: HTTP `200`, `0.008446s` (`8.4ms`)
+  - `/api/health`: HTTP `503`, `3.224817s` (`latency_ms: 3209`, `"error": "Database probe timeout (>3200ms)"`) — membuktikan hard deadline `Promise.race` aktif
+  - `/status`: HTTP `200`, `3.218370s`
+  - `/`: HTTP `200`, `3.626524s`
+- **Breakdown per endpoint:**
+  - `/api/livez` (DB-free): avg `3.59ms` · min `1.68ms` · `p50` **`2.91ms`** · `p90` `4.2ms` · `p95` **`5.85ms`** · max `39.3ms` (`<300ms` PASS)
+  - `/api/health`: avg `3.2s` · min `3.2s` · `p50` `3.2s` · `p90` `3.2s` · `p95` **`3.2s`** · max `3.21s` (`<4500ms` PASS)
+  - `/status`: avg `3.21s` · min `3.2s` · `p50` `3.2s` · `p90` `3.21s` · `p95` **`3.21s`** · max `3.34s` (`<4500ms` PASS)
+  - `/`: avg `3.51s` · min `3.5s` · `p50` `3.51s` · `p90` `3.52s` · `p95` **`3.52s`** · max `3.65s` (`<4500ms` PASS)
+  - Overall `http_req_duration`: avg `2.48s` · min `1.68ms` · `p50` `3.2s` · `p90` `3.51s` · `p95` `3.51s` · max `3.65s`
+  - **Checks, throughput & resource:** `1150/1150` (`100.00%`, `12.89/s`), `920` HTTP req (`10.32 req/s`), `0.00%` `http_req_failed`, `iteration_duration` avg `10.93s` (`p95 10.96s`), data received `37 MB` (`414 kB/s`) / sent `103 kB` (`1.2 kB/s`), snapshot `docker stats` pasca-tes `83.81 MiB / 512 MiB` (`16.37%`), `0.40%` CPU, `11` PIDs.
+- **Scaling vs Cloud `#2` (`30 VUs`):** throughput `6.20` -> `10.32 req/s` (`+66.3%`, hampir tepat proporsional `50/30`), overall `p95` flat (`3.52s` -> `3.51s`), `/api/livez` `p95` `8.33ms` -> `5.85ms`.
+- **Perilaku rate limiter:** `/api/health` menerapkan `checkSlidingWindowLimit("health:" + clientIp, 60, 60_000)` berbasis header `x-forwarded-for` pertama (fallback `"unknown"`). Dengan `50` IP unik (~`4.6` req/IP selama `89s`), tidak ada request yang memicu `429`. Perbedaan `min=3.04ms` (Cloud `#1`) vs `min=3.2s` (Cloud `#2`) masih disimpan sebagai catatan verifikasi ringan `src/lib/rate-limit.ts`.

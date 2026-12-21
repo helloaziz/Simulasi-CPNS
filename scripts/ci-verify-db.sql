@@ -185,3 +185,80 @@ BEGIN
   RAISE NOTICE 'PASS [5e/5]: regular user can still update own full_name.';
 END $$;
 ROLLBACK;
+
+-- 5f-5h. exam_attempts anti-tampering tests (requires 007_harden_exam_attempts_rls.sql)
+BEGIN;
+INSERT INTO public.packages (id, title, is_paid, is_published)
+VALUES ('00000000-0000-0000-0000-000000000010', 'CI Free Package', false, true);
+
+INSERT INTO public.exam_attempts (id, user_id, package_id)
+VALUES (
+  '00000000-0000-0000-0000-000000000020',
+  '00000000-0000-0000-0000-000000000001',
+  '00000000-0000-0000-0000-000000000010'
+);
+
+SET LOCAL ROLE authenticated;
+SELECT set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000001', true);
+SELECT set_config('request.jwt.claim.role', 'authenticated', true);
+
+-- 5f. Direct UPDATE by regular user must affect 0 rows and leave score = 0
+DO $$
+DECLARE
+  v_rows integer;
+BEGIN
+  UPDATE public.exam_attempts
+  SET score = 550, correct_count = 110
+  WHERE id = '00000000-0000-0000-0000-000000000020';
+  GET DIAGNOSTICS v_rows = ROW_COUNT;
+  IF v_rows <> 0 THEN
+    RAISE EXCEPTION 'SECURITY FAIL: regular user updated % exam_attempts row(s)', v_rows;
+  END IF;
+  RAISE NOTICE 'PASS [5f/5]: direct UPDATE on exam_attempts affected 0 rows for non-admin.';
+END $$;
+
+RESET ROLE;
+DO $$
+DECLARE
+  v_score numeric;
+BEGIN
+  SELECT score INTO v_score FROM public.exam_attempts WHERE id = '00000000-0000-0000-0000-000000000020';
+  IF v_score <> 0 THEN
+    RAISE EXCEPTION 'SECURITY FAIL: exam_attempts.score mutated to %', v_score;
+  END IF;
+END $$;
+
+SET LOCAL ROLE authenticated;
+SELECT set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000001', true);
+SELECT set_config('request.jwt.claim.role', 'authenticated', true);
+
+-- 5g. Pre-scored or future-dated INSERT must be rejected by RLS WITH CHECK
+DO $$
+BEGIN
+  BEGIN
+    INSERT INTO public.exam_attempts (user_id, package_id, score, correct_count)
+    VALUES ('00000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-000000000010', 550, 110);
+    RAISE EXCEPTION 'SECURITY FAIL: regular user inserted pre-scored exam_attempt';
+  EXCEPTION
+    WHEN insufficient_privilege THEN
+      RAISE NOTICE 'PASS [5g/5]: pre-scored INSERT on exam_attempts blocked by RLS.';
+  END;
+
+  BEGIN
+    INSERT INTO public.exam_attempts (user_id, package_id, started_at)
+    VALUES ('00000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-000000000010', now() + interval '1 hour');
+    RAISE EXCEPTION 'SECURITY FAIL: regular user inserted future-dated exam_attempt';
+  EXCEPTION
+    WHEN insufficient_privilege THEN
+      RAISE NOTICE 'PASS [5g-2/5]: future-dated INSERT on exam_attempts blocked by RLS.';
+  END;
+END $$;
+
+-- 5h. Clean unfinished INSERT must still succeed for entitled user
+DO $$
+BEGIN
+  INSERT INTO public.exam_attempts (user_id, package_id)
+  VALUES ('00000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-000000000010');
+  RAISE NOTICE 'PASS [5h/5]: clean exam_attempts INSERT still allowed for entitled user.';
+END $$;
+ROLLBACK;
