@@ -1,0 +1,51 @@
+name: DB Migration & RLS Audit
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  pg-migration-audit:
+    name: PostgreSQL Migration, RLS & Grant Audit
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: ci_password
+          POSTGRES_DB: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd="pg_isready -U postgres -d postgres"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=10
+
+    env:
+      PGHOST: 127.0.0.1
+      PGPORT: "5432"
+      PGUSER: postgres
+      PGPASSWORD: ci_password
+      PGDATABASE: postgres
+
+    steps:
+      - uses: actions/checkout@v7
+      - name: Ensure psql client is available
+        run: command -v psql >/dev/null || (sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-client >/dev/null)
+      - name: Bootstrap minimal Supabase shim
+        run: psql -v ON_ERROR_STOP=1 -f scripts/ci-supabase-bootstrap.sql
+      - name: Apply all migrations in order
+        run: |
+          for f in $(ls supabase/migrations/*.sql | sort); do
+            echo ">>> Applying $f"
+            psql -v ON_ERROR_STOP=1 -f "$f"
+          done
+      - name: Verify RLS, SECURITY DEFINER, grants & anti-escalation behavior
+        run: psql -v ON_ERROR_STOP=1 -f scripts/ci-verify-db.sql
