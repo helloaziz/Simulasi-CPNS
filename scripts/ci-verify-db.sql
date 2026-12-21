@@ -167,3 +167,21 @@ BEGIN
   END;
 END $$;
 ROLLBACK;
+
+-- 5e. authenticated non-admin must STILL be able to update own full_name
+BEGIN;
+SET LOCAL ROLE authenticated;
+SELECT set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000001', true);
+SELECT set_config('request.jwt.claim.role', 'authenticated', true);
+DO $$
+DECLARE
+  v_name text;
+BEGIN
+  UPDATE public.profiles SET full_name = 'CI User Updated' WHERE id = '00000000-0000-0000-0000-000000000001';
+  SELECT full_name INTO v_name FROM public.profiles WHERE id = '00000000-0000-0000-0000-000000000001';
+  IF v_name IS DISTINCT FROM 'CI User Updated' THEN
+    RAISE EXCEPTION 'REGRESSION: regular user failed to update own full_name (got %)', v_name;
+  END IF;
+  RAISE NOTICE 'PASS [5e/5]: regular user can still update own full_name.';
+END $$;
+ROLLBACK;
